@@ -57,7 +57,6 @@ select t.login('a7000000-0000-0000-0000-000000000054');
 create temp table tp as select service_id, departure_id, vehicle_id from public.trips where id = (select id from tt);
 grant select on tp to authenticated;
 select t.expect_fail($q$select public.admin_start_service_for_driver('a7000000-0000-0000-0000-000000000053', (select service_id from tp), (select departure_id from tp), 'zzz', (select vehicle_id from tp), null, date '2031-01-05')$q$, 'DAY_TYPE_INVALID');
-select t.expect_fail($q$select public.admin_start_service_for_driver('a7000000-0000-0000-0000-000000000053', (select service_id from tp), (select departure_id from tp), 'weekday', (select vehicle_id from tp), null, date '2031-01-05')$q$, 'REASON_REQUIRED');
 select public.admin_start_service_for_driver('a7000000-0000-0000-0000-000000000053', (select service_id from tp), (select departure_id from tp), 'weekday', (select vehicle_id from tp), 'Lo inicia tráfico', date '2031-01-05');
 select t.expect_eq((select status::text from public.trips where id = (select id from tt)), 'in_progress', 'el servicio quedó en curso');
 select t.expect_eq((select driver_id from public.trips where id = (select id from tt)), 'a7000000-0000-0000-0000-000000000053'::uuid, 'asignado al conductor');
@@ -68,12 +67,21 @@ select t.expect_eq((select trip_id from public.admin_drivers_online() where driv
 -- el conductor lo ve para continuar
 select t.login('a7000000-0000-0000-0000-000000000053');
 select t.expect_eq((select count(*)::int from public.trips where status = 'in_progress' and driver_id = auth.uid()), 1, 'al conductor le aparece para continuar');
+select t.expect_eq((select refresh_at is not null from public.driver_presence where driver_id = auth.uid()), true, 'la orden de la central avisa a su app');
+create temp table rt as select refresh_at from public.driver_presence where driver_id = auth.uid();
+select public.driver_ping(-31.7334, -60.5237, 10);
+select t.expect_eq((select refresh_at from public.driver_presence where driver_id = auth.uid()), (select refresh_at from rt), 'los avisos de posición no disparan la actualización');
 
 -- finalizar desde tráfico y cerrar la jornada
 select t.login('a7000000-0000-0000-0000-000000000054');
 select public.admin_end_trip((select id from tt), null, 'Cierre desde la central');
 select public.admin_punch_shift('a7000000-0000-0000-0000-000000000053', 'out', 'No pudo marcar');
 select t.expect_eq((select count(*)::int from public.shifts where driver_id = 'a7000000-0000-0000-0000-000000000053' and ended_at is null), 0, 'jornada cerrada');
+-- sin restricciones de estado: el administrador reabre un viaje ya cerrado (motivo opcional)
+select public.admin_start_service_for_driver('a7000000-0000-0000-0000-000000000053', (select service_id from tp), (select departure_id from tp), 'weekday', (select vehicle_id from tp), null, date '2031-01-05');
+select t.expect_eq((select status::text from public.trips where id = (select id from tt)), 'in_progress', 'el administrador reabre un viaje cerrado');
+select public.admin_end_trip((select id from tt), null, 'Cierre desde la central');
+select public.admin_punch_shift('a7000000-0000-0000-0000-000000000053', 'out', 'No pudo marcar');
 
 -- con zona de marcaje: el marcaje manual queda registrado sin foto, con quién lo hizo
 select t.login('a1000000-0000-0000-0000-000000000001');
