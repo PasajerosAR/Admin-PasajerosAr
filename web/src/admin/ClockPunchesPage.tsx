@@ -38,7 +38,7 @@ export function ClockPunchesPage() {
   const drivers = useQuery(async () => must(await supabase.from('profiles').select('id,full_name').eq('role', 'driver').order('full_name')) as Driver[], []);
   const punches = useQuery(async () => {
     let q = supabase.from('shift_punches')
-      .select('id,driver_id,kind,server_at,captured_at,lat,lng,accuracy_m,zone_name,distance_m,inside,low_accuracy,delayed,photo_path,manual,manual_reason,photo_purged_at,profiles(full_name,legajo),punch_reviews(decision,note,created_at)')
+      .select('id,driver_id,kind,server_at,captured_at,lat,lng,accuracy_m,zone_name,distance_m,inside,low_accuracy,delayed,photo_path,manual,manual_reason,photo_purged_at,profiles!shift_punches_driver_id_fkey(full_name,legajo),punch_reviews(decision,note,created_at)')
       .order('server_at', { ascending: false }).limit(LIMIT);
     if (driver) q = q.eq('driver_id', driver);
     if (from) q = q.gte('server_at', dayStart(from));
