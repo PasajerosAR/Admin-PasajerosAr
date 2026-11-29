@@ -22,6 +22,7 @@ import { CompaniesPage } from './admin/CompaniesPage';
 import { PlatformStaffPage } from './admin/PlatformStaffPage';
 import { DriversPage } from './admin/DriversPage';
 import { LiveTripsPage } from './admin/LiveTripsPage';
+import { PermisosPage } from './admin/sales/PermisosPage';
 import { CompanyUsersPage } from './admin/sales/CompanyUsersPage';
 import { CashClosePage } from './admin/sales/CashClosePage';
 import { VentanillaPage } from './admin/sales/VentanillaPage';
@@ -63,8 +64,15 @@ function StaffRoute({ section, children }: { section: PlatformPermission['sectio
   return permission.data?.length ? <>{children}</> : <Navigate to="/admin" replace />;
 }
 
+// Tráfico sin "Operación del día": entra a la primera sección que tenga habilitada
+function HomeByPermission() {
+  const { can } = useAuth();
+  const to = can('services') ? '/admin/servicios' : can('fleet') ? '/admin/vehiculos' : can('fares') ? '/admin/ventas/tarifas' : null;
+  return to ? <Navigate to={to} replace /> : <Notice>Tu usuario todavía no tiene secciones habilitadas. Pedile al administrador de tu empresa que las configure en "Permisos".</Notice>;
+}
+
 export function App() {
-  const { loading, session, profile, signOut, blockedFeatures, recovering } = useAuth();
+  const { loading, session, profile, signOut, blockedFeatures, recovering, can } = useAuth();
 
   if (!configured) {
     return (
@@ -132,28 +140,30 @@ export function App() {
   return (
     <Routes>
       <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={profile.role === 'seller' || profile.role === 'support'
-          ? (salesBlocked ? <Notice>Tu empresa no tiene habilitadas las ventas.</Notice>
-            : <Navigate to={profile.role === 'seller' ? '/admin/ventas/vender' : '/admin/ventas/reportes'} replace />)
-          : <>{profile.role === 'company_admin' && <FirstSteps />}<TripsPage /></>} />
-        <Route path="gps" element={profile.role === 'company_admin' && !blockedFeatures.includes('gps') ? <LiveTripsPage /> : <Navigate to="/admin" replace />} />
-        <Route path="vehiculos" element={profile.role === 'company_admin' ? <VehiclesPage /> : <Navigate to="/admin" replace />} />
-        <Route path="disposiciones" element={profile.role === 'company_admin' ? <LayoutsPage /> : <Navigate to="/admin" replace />} />
-        <Route path="disposiciones/:id" element={profile.role === 'company_admin' ? <LayoutEditorPage /> : <Navigate to="/admin" replace />} />
-        <Route path="recorridos" element={profile.role === 'company_admin' || profile.role === 'support' ? <RoutesPage /> : <Navigate to="/admin" replace />} />
-        <Route path="servicios" element={profile.role === 'company_admin' ? <ServicesPage /> : <Navigate to="/admin" replace />} />
-        <Route path="feriados" element={profile.role === 'company_admin' ? <HolidaysPage /> : <Navigate to="/admin" replace />} />
-        <Route path="marcajes" element={profile.role === 'company_admin' ? <ClockPunchesPage /> : <Navigate to="/admin" replace />} />
-        <Route path="ventas/franjas" element={salesBlocked ? <Navigate to="/admin" replace /> : profile.role === 'company_admin' ? <FranjasPage /> : <Navigate to="/admin" replace />} />
-        <Route path="zonas-marcaje" element={profile.role === 'company_admin' ? <ClockZonesPage /> : <Navigate to="/admin" replace />} />
-        <Route path="conductores" element={profile.role === 'company_admin' ? <DriversPage /> : <Navigate to="/admin" replace />} />
+        <Route index element={profile.role === 'company_admin' || can('operation')
+          ? <>{profile.role === 'company_admin' && <FirstSteps />}<TripsPage /></>
+          : profile.role === 'traffic' ? <HomeByPermission />
+            : (salesBlocked ? <Notice>Tu empresa no tiene habilitadas las ventas.</Notice>
+              : <Navigate to={profile.role === 'seller' ? '/admin/ventas/vender' : '/admin/ventas/reportes'} replace />)} />
+        <Route path="gps" element={can('operation') && !blockedFeatures.includes('gps') ? <LiveTripsPage /> : <Navigate to="/admin" replace />} />
+        <Route path="vehiculos" element={can('fleet') ? <VehiclesPage /> : <Navigate to="/admin" replace />} />
+        <Route path="disposiciones" element={can('fleet') ? <LayoutsPage /> : <Navigate to="/admin" replace />} />
+        <Route path="disposiciones/:id" element={can('fleet') ? <LayoutEditorPage /> : <Navigate to="/admin" replace />} />
+        <Route path="recorridos" element={can('services') || profile.role === 'support' ? <RoutesPage /> : <Navigate to="/admin" replace />} />
+        <Route path="servicios" element={can('services') ? <ServicesPage /> : <Navigate to="/admin" replace />} />
+        <Route path="feriados" element={can('services') ? <HolidaysPage /> : <Navigate to="/admin" replace />} />
+        <Route path="marcajes" element={can('fleet') ? <ClockPunchesPage /> : <Navigate to="/admin" replace />} />
+        <Route path="ventas/franjas" element={salesBlocked ? <Navigate to="/admin" replace /> : can('fares') ? <FranjasPage /> : <Navigate to="/admin" replace />} />
+        <Route path="zonas-marcaje" element={can('fleet') ? <ClockZonesPage /> : <Navigate to="/admin" replace />} />
+        <Route path="conductores" element={can('fleet') ? <DriversPage /> : <Navigate to="/admin" replace />} />
         <Route path="ventas" element={salesBlocked ? <Navigate to="/admin" replace /> : profile.role === 'company_admin' ? <SalesDashboardPage /> : <Navigate to="/admin" replace />} />
         <Route path="ventas/vender" element={salesBlocked ? <Navigate to="/admin" replace /> : profile.role === 'company_admin' || profile.role === 'seller' ? <VentanillaPage /> : <Navigate to="/admin" replace />} />
         <Route path="ventas/caja" element={salesBlocked ? <Navigate to="/admin" replace /> : profile.role === 'company_admin' || profile.role === 'seller' ? <CashClosePage /> : <Navigate to="/admin" replace />} />
         <Route path="ventas/abonos" element={salesBlocked ? <Navigate to="/admin" replace /> : profile.role === 'company_admin' || profile.role === 'seller' ? <AbonosPage /> : <Navigate to="/admin" replace />} />
         <Route path="ventas/mercadopago" element={salesBlocked ? <Navigate to="/admin" replace /> : profile.role === 'company_admin' ? <MercadoPagoPage /> : <Navigate to="/admin" replace />} />
         <Route path="ventas/pasajes" element={salesBlocked ? <Navigate to="/admin" replace /> : profile.role === 'company_admin' || profile.role === 'seller' || profile.role === 'support' ? <TicketsPage /> : <Navigate to="/admin" replace />} />
-        <Route path="ventas/tarifas" element={salesBlocked ? <Navigate to="/admin" replace /> : profile.role === 'company_admin' ? <TarifasPage /> : <Navigate to="/admin" replace />} />
+        <Route path="ventas/tarifas" element={salesBlocked ? <Navigate to="/admin" replace /> : can('fares') ? <TarifasPage /> : <Navigate to="/admin" replace />} />
+        <Route path="ventas/permisos" element={profile.role === 'company_admin' ? <PermisosPage /> : <Navigate to="/admin" replace />} />
         <Route path="ventas/usuarios" element={salesBlocked ? <Navigate to="/admin" replace /> : profile.role === 'company_admin' ? <CompanyUsersPage /> : <Navigate to="/admin" replace />} />
         <Route path="ventas/reportes" element={salesBlocked ? <Navigate to="/admin" replace /> : <SalesReportsPage />} />
       </Route>

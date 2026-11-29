@@ -133,7 +133,7 @@ function LiveTripsMap({ trips, selectedId, onSelect }: { trips: LiveTrip[]; sele
 }
 
 export function LiveTripsPage() {
-  const { profile } = useAuth();
+  const { profile, can } = useAuth();
   const platformAdmin = profile?.role === 'platform_admin';
   const [companyId, setCompanyId] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -253,7 +253,7 @@ export function LiveTripsPage() {
       <div className="gps-layout">
         {/* Columna izquierda: avisos, lista de servicios, detalle */}
         <div className="gps-left">
-          {profile?.role === 'company_admin' && <GpsAlerts alerts={autoAlerts} selectedTripId={activeSelectedId} selectedLabel={selectedLabel} tick={refreshTick} />}
+          {(profile?.role === 'company_admin' || can('operation')) && <GpsAlerts alerts={autoAlerts} selectedTripId={activeSelectedId} selectedLabel={selectedLabel} tick={refreshTick} />}
           {rows.length === 0 && !(trips.loading || schedules.loading) && (
             <div className="card"><p className="muted" role="status">No hay servicios en curso para esta selección.</p></div>
           )}

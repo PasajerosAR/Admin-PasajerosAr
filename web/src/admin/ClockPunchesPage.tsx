@@ -26,7 +26,7 @@ function nextDay(date: string) { const d = new Date(`${date}T12:00:00Z`); d.setU
 
 // Historial de marcajes de entrada y salida. El registro original no se modifica: la revisión se guarda aparte.
 export function ClockPunchesPage() {
-  const { profile } = useAuth();
+  const { can } = useAuth();
   const [driver, setDriver] = useState('');
   const [from, setFrom] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 7); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); });
   const [to, setTo] = useState(todayLocal());
@@ -47,7 +47,7 @@ export function ClockPunchesPage() {
     return must(await q) as unknown as Punch[];
   }, [driver, from, to, onlyReview]);
 
-  if (profile?.role !== 'company_admin') return null;
+  if (!can('fleet')) return null;
   const rows = punches.data ?? [];
   const groups = Array.from(rows.reduce((result, punch) => {
     const key = punch.driver_id;

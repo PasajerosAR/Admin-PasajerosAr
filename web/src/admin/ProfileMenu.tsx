@@ -5,7 +5,7 @@ import { friendly } from '../lib/errors';
 
 const ROLE: Record<string, string> = {
   platform_admin: 'Administrador general', platform_staff: 'Equipo de plataforma', company_admin: 'Administrador de empresa',
-  seller: 'Vendedor', support: 'Atención al cliente', driver: 'Conductor'
+  traffic: 'Tráfico', seller: 'Vendedor', support: 'Atención al cliente', driver: 'Conductor'
 };
 
 // Perfil arriba a la derecha: Mis datos, cambiar contraseña y cerrar sesión.

@@ -43,6 +43,7 @@ const LINKS: [string, string, boolean][] = [
   ['/admin/ventas/franjas', 'Franjas horarias', false],
   ['/admin/ventas/mercadopago', 'Mercado Pago', false],
   ['/admin/ventas/usuarios', 'Usuarios de empresa', false],
+  ['/admin/ventas/permisos', 'Permisos', false],
   ['/admin/ventas/reportes', 'Reportes de ventas', false]
 ];
 const SELLER_LINKS: [string, string, boolean][] = [
@@ -56,6 +57,13 @@ const SUPPORT_LINKS: [string, string, boolean][] = [
   ['/admin/ventas/pasajes', 'Pasajes', false],
   ['/admin/ventas/reportes', 'Reportes de ventas', false]
 ];
+// Enlaces que habilita cada sección de permisos (Tráfico, Vendedor y Atención según lo que configure el Administrador)
+const SECTION_LINKS: Record<string, string[]> = {
+  operation: ['/admin', '/admin/gps'],
+  services: ['/admin/servicios', '/admin/feriados', '/admin/recorridos'],
+  fleet: ['/admin/vehiculos', '/admin/disposiciones', '/admin/conductores', '/admin/marcajes', '/admin/zonas-marcaje'],
+  fares: ['/admin/ventas/tarifas', '/admin/ventas/franjas']
+};
 const STAFF_LINKS: [string, string, boolean, PlatformPermission['section']][] = [
   ['/admin/empresas', 'Empresas', false, 'companies'],
   ['/admin/gps', 'Seguimiento GPS', false, 'gps'],
@@ -86,6 +94,7 @@ const ICONS: Record<string, string> = {
   '/admin/ventas/caja': 'M4 7h16v12H4zM8 7V5h8v2M12 11v4M10 13h4',
   '/admin/ventas/tarifas': 'M20 12l-8 8-9-9V4h7zM8 8h.01',
   '/admin/ventas/mercadopago': 'M3 8h18v10H3zM3 12h18M16 15h2',
+  '/admin/ventas/permisos': 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4',
   '/admin/ventas/usuarios': 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-3 3-5 6-5s6 2 6 5M17 8v6M14 11h6',
   '/admin/ventas/reportes': 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'
 };
@@ -94,13 +103,13 @@ function NavIcon({ to }: { to: string }) {
 }
 
 export function AdminLayout() {
-  const { profile, signOut, blockedFeatures } = useAuth();
+  const { profile, signOut, blockedFeatures, permissions: mySections } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);   // menú desplegable (solo se usa en pantallas chicas)
   const { pathname } = useLocation();
   const [query, setQuery] = useState('');
   useEffect(() => { setMenuOpen(false); setQuery(''); }, [pathname]);
   const platform = profile?.role === 'platform_admin';
-  const companyCode = useQuery(async () => profile?.company_id && ['company_admin', 'seller'].includes(profile.role)
+  const companyCode = useQuery(async () => profile?.company_id && ['company_admin', 'traffic', 'seller'].includes(profile.role)
     ? must(await supabase.from('companies').select('login_code').eq('id', profile.company_id).single()) as { login_code: string }
     : null, [profile?.company_id, profile?.role]);
   const permissions = useQuery(async () => profile?.role === 'platform_staff'
@@ -112,14 +121,21 @@ export function AdminLayout() {
   const enabled = (links: [string, string, boolean][]) => links.filter(([to]) => !(
     (to === '/admin/gps' && blockedFeatures.includes('gps')) || (to.startsWith('/admin/ventas') && blockedFeatures.includes('fares')) || ((to === '/admin/marcajes' || to === '/admin/zonas-marcaje') && blockedFeatures.includes('clock'))
   ));
+  // Base del rol + secciones habilitadas en "Permisos", en el orden del menú completo
+  const extraLinks = (role: string, sections: string[]) => {
+    const base = role === 'seller' ? SELLER_LINKS : role === 'support' ? SUPPORT_LINKS : [];
+    const extra = new Set(sections.flatMap((section) => SECTION_LINKS[section] ?? []));
+    return LINKS.filter(([to]) => extra.has(to) || base.some(([b]) => b === to));
+  };
   const links = platform ? PLATFORM_LINKS
     : profile?.role === 'platform_staff' ? staffLinks
       : profile?.role === 'company_admin' ? enabled(LINKS)
-        : profile?.role === 'seller' ? enabled(SELLER_LINKS)
-          : enabled(SUPPORT_LINKS);
-  const groups = platform ? PLATFORM_GROUPS : profile?.role === 'company_admin' ? COMPANY_GROUPS : {};
+        : (profile?.role === 'seller' || profile?.role === 'support' || profile?.role === 'traffic') ? enabled(extraLinks(profile.role, mySections))
+          : [];
+  const groups = platform ? PLATFORM_GROUPS : (profile?.role === 'company_admin' || profile?.role === 'traffic') ? COMPANY_GROUPS : {};
   const title = platform ? 'Administración general'
     : profile?.role === 'platform_staff' ? 'Equipo de plataforma'
+      : profile?.role === 'traffic' ? 'Tráfico'
       : profile?.role === 'support' ? 'Atención al cliente (solo lectura)'
         : profile?.role === 'seller' ? 'Ventas'
           : 'Administrador';

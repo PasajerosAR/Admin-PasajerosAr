@@ -9,8 +9,8 @@ import { VEHICLE_KIND_LABEL, VEHICLE_STATUS_LABEL, type SeatLayout, type Vehicle
 const EMPTY = { kind: 'combi' as Vehicle['kind'], internal_number: '', plate: '', brand: '', model: '', year: '', layout_id: '' };
 
 export function VehiclesPage() {
-  const { profile } = useAuth();
-  const canEdit = profile?.role === 'company_admin';
+  const { profile, can } = useAuth();
+  const canEdit = can('fleet');
   const [form, setForm] = useState(EMPTY);
   const [msg, setMsg] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null);
 

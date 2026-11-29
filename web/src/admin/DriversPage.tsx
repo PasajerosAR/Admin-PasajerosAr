@@ -11,8 +11,8 @@ import { BulkBar, HeadCheck, RowCheck, confirmDelete, useBulk } from './bulk';
 const EMPTY = { full_name: '', legajo: '', username: '', email: '', password: '', dni: '', phone: '' };
 
 export function DriversPage() {
-  const { profile } = useAuth();
-  const canEdit = profile?.role === 'company_admin';
+  const { can } = useAuth();
+  const canEdit = can('fleet');
   const [form, setForm] = useState(EMPTY);
   const [msg, setMsg] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);

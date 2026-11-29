@@ -23,8 +23,8 @@ export function LayoutEditorPage() {
   const { id = 'nueva' } = useParams();
   const isNew = id === 'nueva';
   const nav = useNavigate();
-  const { profile } = useAuth();
-  const canEdit = profile?.role === 'company_admin';
+  const { can } = useAuth();
+  const canEdit = can('fleet');
 
   const [loading, setLoading] = useState(!isNew);
   const [name, setName] = useState('');

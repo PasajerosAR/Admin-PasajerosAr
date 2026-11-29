@@ -7,6 +7,8 @@ interface AuthState {
   loading: boolean;
   session: Session | null;
   profile: Profile | null;
+  permissions: string[];       // secciones configurables a las que accede el usuario (Administrador: todas)
+  can: (section: string) => boolean;
   blockedFeatures: string[];   // funciones que el administrador general le bloqueó a la empresa del usuario
   signIn: (identifier: string, password: string, company?: string) => Promise<string | null>;
   signOut: () => Promise<void>;
@@ -23,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profileUid, setProfileUid] = useState<string | null>(null);   // usuario cuyo perfil ya se consultó
   const [blockedFeatures, setBlockedFeatures] = useState<string[]>([]);
   const [recovering, setRecovering] = useState(false);
+  const [permissions, setPermissions] = useState<string[]>([]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); if (!data.session) setLoading(false); });
@@ -48,6 +51,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { alive = false; };
   }, [profile?.company_id]);
 
+  useEffect(() => {
+    if (!profile?.company_id) { setPermissions([]); return; }
+    let alive = true;
+    supabase.rpc('my_permissions').then(({ data }) => { if (alive) setPermissions((data as string[] | null) ?? []); });
+    return () => { alive = false; };
+  }, [profile?.company_id, profile?.role]);
+
   // Con "@" ingresa con el correo; si no, con empresa (código) + usuario, que se resuelve en el servidor.
   const signIn = async (identifier: string, password: string, company = '') => {
     if (identifier.includes('@')) {
@@ -67,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
   const signOut = async () => { await supabase.auth.signOut(); };
 
-  return <Ctx.Provider value={{ loading: loading || (!!session && profileUid !== session.user.id), session, profile, blockedFeatures, signIn, signOut, recovering, finishRecovery: () => setRecovering(false) }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ loading: loading || (!!session && profileUid !== session.user.id), session, profile, blockedFeatures, permissions, can: (s: string) => permissions.includes(s), signIn, signOut, recovering, finishRecovery: () => setRecovering(false) }}>{children}</Ctx.Provider>;
 }
 
 export function useAuth(): AuthState {

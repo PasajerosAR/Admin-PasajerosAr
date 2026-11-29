@@ -7,7 +7,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import type { Profile } from '../../lib/types';
 import { changePasswordFor, changeUsername } from '../../lib/userAdmin';
 
-const EMPTY = { full_name: '', legajo: '', username: '', dni: '', email: '', phone: '', password: '', role: 'seller' as 'seller' | 'company_admin' };
+const EMPTY = { full_name: '', legajo: '', username: '', dni: '', email: '', phone: '', password: '', role: 'seller' as 'seller' | 'company_admin' | 'traffic' | 'support' };
 
 export function CompanyUsersPage() {
   const [q, setQ] = useState('');
@@ -21,7 +21,7 @@ export function CompanyUsersPage() {
     must(await supabase
       .from('profiles')
       .select('*')
-      .in('role', ['company_admin', 'seller'])
+      .in('role', ['company_admin', 'traffic', 'seller', 'support'])
       .order('full_name')
     ) as Profile[], []);
 
@@ -53,14 +53,13 @@ export function CompanyUsersPage() {
   };
 
   const roleLabel = (r: Profile['role']) =>
-    r === 'company_admin' ? 'Administrador' : r === 'seller' ? 'Vendedor' : r;
+    r === 'company_admin' ? 'Administrador' : r === 'traffic' ? 'Tráfico' : r === 'seller' ? 'Vendedor' : r === 'support' ? 'Atención' : r;
 
   return (
     <>
       <PageHead title="Usuarios internos" />
       <p className="muted">
-        Administradores y vendedores de tu empresa. Los vendedores tienen acceso completo
-        a ventas, devoluciones y QR de cortesía. Todo queda registrado para auditoría. Para ingresar con usuario, la persona escribe su usuario y el código de la empresa{company.data?.login_code ? <>: <b>{company.data.login_code}</b></> : ''}; con el correo no hace falta código.
+        Administradores, tráfico, vendedores y atención de tu empresa. Lo que ve cada rol se configura en "Permisos". Todo queda registrado para auditoría. Para ingresar con usuario, la persona escribe su usuario y el código de la empresa{company.data?.login_code ? <>: <b>{company.data.login_code}</b></> : ''}; con el correo no hace falta código.
       </p>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
 
@@ -80,6 +79,8 @@ export function CompanyUsersPage() {
             Rol
             <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as typeof form.role })}>
               <option value="seller">Vendedor</option>
+              <option value="traffic">Tráfico</option>
+              <option value="support">Atención</option>
               <option value="company_admin">Administrador</option>
             </select>
           </label>

@@ -2,7 +2,7 @@ import type { DayType } from './dayType';
 import type { CellKind } from './seatGrid';
 import type { Maneuver } from './turnGuide';
 
-export type UserRole = 'platform_admin' | 'platform_staff' | 'company_admin' | 'seller' | 'support' | 'driver';
+export type UserRole = 'platform_admin' | 'platform_staff' | 'company_admin' | 'traffic' | 'seller' | 'support' | 'driver';
 export type VehicleStatus = 'available' | 'assigned' | 'in_service' | 'maintenance' | 'out_of_service' | 'retired';
 export type TripStatus = 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
 

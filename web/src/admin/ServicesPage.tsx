@@ -20,8 +20,8 @@ const addMinutesToTime = (time: string, minutes: number) => {
 
 // Un servicio agrupa varias salidas (de ida y de vuelta). Los tiempos por parada son iguales para todas las salidas de un mismo sentido.
 export function ServicesPage() {
-  const { profile } = useAuth();
-  const canEdit = profile?.role === 'company_admin';
+  const { profile, can } = useAuth();
+  const canEdit = can('services');
   const [folder, setFolder] = useState<DayType>('weekday');
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState<string | null>(null); // id o 'nuevo'

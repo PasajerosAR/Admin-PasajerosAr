@@ -37,9 +37,9 @@ interface TripRow {
 }
 
 export function TripsPage() {
-  const { profile } = useAuth();
+  const { can } = useAuth();
   const fareBands = useFareBands();
-  const canEdit = profile?.role === 'company_admin';
+  const canEdit = can('operation');
   const [date, setDate] = useState(todayLocal());
   const [typeOverride, setTypeOverride] = useState<DayType | null>(null);
   // feriados que cargó la empresa: esa fecha toma el tipo "Feriado" sola

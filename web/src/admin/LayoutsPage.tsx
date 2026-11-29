@@ -24,8 +24,8 @@ function isLayoutDeleteResult(value: unknown): value is LayoutDeleteResult {
 }
 
 export function LayoutsPage() {
-  const { profile } = useAuth();
-  const canEdit = profile?.role === 'company_admin';
+  const { can } = useAuth();
+  const canEdit = can('fleet');
   const [pendingDelete, setPendingDelete] = useState<SeatLayout | null>(null);
   const [replacementId, setReplacementId] = useState('');
   const [createCopy, setCreateCopy] = useState(false);

@@ -48,8 +48,8 @@ Deno.serve(async (req) => {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: 'El correo no es válido.' }, 400);
     if (!phone)     return json({ error: 'Falta el teléfono.' }, 400);
     if (password.length < 8) return json({ error: 'La contraseña debe tener al menos 8 caracteres.' }, 400);
-    if (!['company_admin', 'seller'].includes(role)) {
-      return json({ error: 'El rol debe ser "company_admin" o "seller".' }, 400);
+    if (!['company_admin', 'traffic', 'seller', 'support'].includes(role)) {
+      return json({ error: 'Rol inválido.' }, 400);
     }
 
     // 3. Crear usuario en auth y perfil — si falla se deshace
