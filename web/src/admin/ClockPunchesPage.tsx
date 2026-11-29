@@ -9,7 +9,7 @@ interface Review { decision: 'approved' | 'rejected'; note: string | null; creat
 interface Punch {
   id: string; driver_id: string; kind: 'in' | 'out'; server_at: string; captured_at: string | null;
   lat: number; lng: number; accuracy_m: number | null; zone_name: string | null; distance_m: number | null;
-  inside: boolean; low_accuracy: boolean; delayed: boolean; photo_path: string; photo_purged_at: string | null;
+  inside: boolean; low_accuracy: boolean; delayed: boolean; photo_path: string | null; manual: boolean; manual_reason: string | null; photo_purged_at: string | null;
   profiles: { full_name: string; legajo: string | null } | null;
   punch_reviews: Review[];
 }
@@ -38,7 +38,7 @@ export function ClockPunchesPage() {
   const drivers = useQuery(async () => must(await supabase.from('profiles').select('id,full_name').eq('role', 'driver').order('full_name')) as Driver[], []);
   const punches = useQuery(async () => {
     let q = supabase.from('shift_punches')
-      .select('id,driver_id,kind,server_at,captured_at,lat,lng,accuracy_m,zone_name,distance_m,inside,low_accuracy,delayed,photo_path,photo_purged_at,profiles(full_name,legajo),punch_reviews(decision,note,created_at)')
+      .select('id,driver_id,kind,server_at,captured_at,lat,lng,accuracy_m,zone_name,distance_m,inside,low_accuracy,delayed,photo_path,manual,manual_reason,photo_purged_at,profiles(full_name,legajo),punch_reviews(decision,note,created_at)')
       .order('server_at', { ascending: false }).limit(LIMIT);
     if (driver) q = q.eq('driver_id', driver);
     if (from) q = q.gte('server_at', dayStart(from));
@@ -125,19 +125,19 @@ function FragmentRow({ p, review, isOpen, onToggle, onReviewed, onError }: {
 
 function Detail({ p, review, onReviewed, onError }: { p: Punch; review: Review | null; onReviewed: (text: string) => void; onError: (text: string) => void }) {
   const [url, setUrl] = useState<string | null>(null);
-  const [photoMsg, setPhotoMsg] = useState<string | null>(p.photo_purged_at ? 'La foto venció y se borró según el plazo de la empresa.' : 'Cargando foto...');
+  const [photoMsg, setPhotoMsg] = useState<string | null>(p.manual ? 'Marcaje manual hecho por un administrador, sin foto.' : p.photo_purged_at ? 'La foto venció y se borró según el plazo de la empresa.' : 'Cargando foto...');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (p.photo_purged_at) return;
+    if (p.photo_purged_at || p.manual || !p.photo_path) return;
     let alive = true;
     void supabase.storage.from('punch-photos').createSignedUrl(p.photo_path, 120).then(({ data, error }) => {
       if (!alive) return;
       if (error || !data) setPhotoMsg('No se pudo cargar la foto.'); else { setUrl(data.signedUrl); setPhotoMsg(null); }
     });
     return () => { alive = false; };
-  }, [p.photo_path, p.photo_purged_at]);
+  }, [p.photo_path, p.photo_purged_at, p.manual]);
 
   const decide = async (decision: 'approved' | 'rejected') => {
     setBusy(true);
@@ -152,6 +152,7 @@ function Detail({ p, review, onReviewed, onError }: { p: Punch; review: Review |
         {url ? <img src={url} alt={`Foto del marcaje de ${p.profiles?.full_name ?? 'conductor'}`} style={{ width: 220, borderRadius: 8 }} /> : <p className="muted">{photoMsg}</p>}
       </div>
       <div className="stack" style={{ flex: 1, gap: 6 }}>
+        {p.manual && <div><b>Marcaje manual:</b> {p.manual_reason ?? 'sin motivo'}</div>}
         <div><b>Hora oficial (servidor):</b> {when(p.server_at)}</div>
         {p.captured_at && <div><b>Hora del teléfono al capturar:</b> {when(p.captured_at)} <span className="muted">(solo informativa)</span></div>}
         <div><b>Ubicación:</b> {p.lat.toFixed(6)}, {p.lng.toFixed(6)} · precisión informada: {p.accuracy_m === null ? 'sin dato' : `${Math.round(p.accuracy_m)} m`}

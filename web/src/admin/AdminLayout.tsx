@@ -26,6 +26,7 @@ const COMPANY_GROUPS: Record<string, string> = {
 const LINKS: [string, string, boolean][] = [
   ['/admin', 'Operación del día', true],
   ['/admin/gps', 'Seguimiento GPS', false],
+  ['/admin/en-linea', 'Conductores en línea', false],
   ['/admin/servicios', 'Servicios', false],
   ['/admin/feriados', 'Feriados', false],
   ['/admin/recorridos', 'Recorridos', false],
@@ -59,7 +60,7 @@ const SUPPORT_LINKS: [string, string, boolean][] = [
 ];
 // Enlaces que habilita cada sección de permisos (Tráfico, Vendedor y Atención según lo que configure el Administrador)
 const SECTION_LINKS: Record<string, string[]> = {
-  operation: ['/admin', '/admin/gps'],
+  operation: ['/admin', '/admin/gps', '/admin/en-linea'],
   services: ['/admin/servicios', '/admin/feriados', '/admin/recorridos'],
   fleet: ['/admin/vehiculos', '/admin/disposiciones', '/admin/conductores', '/admin/marcajes', '/admin/zonas-marcaje'],
   fares: ['/admin/ventas/tarifas', '/admin/ventas/franjas']
@@ -78,6 +79,7 @@ const ICONS: Record<string, string> = {
   '/admin/empresas': 'M4 20V6l8-3 8 3v14M9 20v-5h6v5M8 9h2M14 9h2M8 12h2M14 12h2',
   '/admin/equipo': 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-3 3-5 6-5s6 2 6 5M16 6a3 3 0 0 1 0 5M18 14c2 .6 3 2.3 3 5',
   '/admin/gps': 'M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
+  '/admin/en-linea': 'M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 20c0-3.500 3-5.500 7-5.500s7 2 7 5.500M4 9a8 8 0 0 1 16 0',
   '/admin/servicios': 'M4 6h16M4 12h16M4 18h10',
   '/admin/recorridos': 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6',
   '/admin/localidades': 'M12 21s6-5.400 6-10a6 6 0 0 0-12 0c0 4.600 6 10 6 10zM12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
@@ -139,9 +141,23 @@ export function AdminLayout() {
       : profile?.role === 'support' ? 'Atención al cliente (solo lectura)'
         : profile?.role === 'seller' ? 'Ventas'
           : 'Administrador';
+  // Grupos plegables: se recuerda cuáles dejó cerrados; el grupo de la sección actual y las búsquedas siempre se ven
+  const [closed, setClosed] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('admin-nav-closed') ?? '[]') as string[]; } catch { return []; } });
+  const toggleGroup = (name: string) => setClosed((prev) => {
+    const next = prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name];
+    try { localStorage.setItem('admin-nav-closed', JSON.stringify(next)); } catch { /* sin almacenamiento: queda solo en esta sesión */ }
+    return next;
+  });
   const q = fold(query);
   const shown = q ? links.filter(([, label]) => fold(label).includes(q)) : links;
   // sección actual: el enlace más específico que coincide con la ruta
+  const navGroups: { title: string; items: (readonly [string, string, boolean, ...unknown[]])[] }[] = [];
+  shown.forEach((link) => {
+    if (groups[link[0]] || navGroups.length === 0) navGroups.push({ title: groups[link[0]] ?? '', items: [] });
+    navGroups[navGroups.length - 1].items.push(link);
+  });
+  const currentTo = [...links].filter(([to, , end]) => (end ? pathname === to : pathname === to || pathname.startsWith(to + '/')))
+    .sort((a, b) => b[0].length - a[0].length)[0]?.[0] ?? '';
   const current = [...links].filter(([to, , end]) => (end ? pathname === to : pathname === to || pathname.startsWith(to + '/')))
     .sort((a, b) => b[0].length - a[0].length)[0]?.[1] ?? title;
   return (
@@ -153,12 +169,21 @@ export function AdminLayout() {
           {companyCode.data?.login_code && <small className="company-login-code">ID Empresa: {companyCode.data.login_code}</small>}
         </div>
         <input type="search" className="nav-search" placeholder="Buscar sección…" aria-label="Buscar sección del menú" value={query} onChange={(e) => setQuery(e.target.value)} />
-        {shown.map(([to, label, end]) => (
-          <span key={to} className="nav-item">
-            {!q && groups[to] && <span className="nav-group">{groups[to]}</span>}
-            <NavLink to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}><NavIcon to={to} />{label}</NavLink>
-          </span>
-        ))}
+        {navGroups.map((group) => {
+          const open = !!q || !group.title || !closed.includes(group.title) || group.items.some(([to]) => to === currentTo);
+          return (
+            <div key={group.title || 'todo'} className="nav-block">
+              {!q && group.title && (
+                <button type="button" className="nav-group" aria-expanded={open} onClick={() => toggleGroup(group.title)}>
+                  <span>{group.title}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d={open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6'} /></svg>
+                </button>
+              )}
+              {open && group.items.map(([to, label, end]) => (
+                <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}><NavIcon to={to} />{label}</NavLink>
+              ))}
+            </div>
+          );
+        })}
         {q && shown.length === 0 && <span className="nav-empty">Sin resultados</span>}
         <a href="#salir" className="nav-exit" onClick={(e) => { e.preventDefault(); void signOut(); }}><svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" /></svg>Salir</a>
       </nav>

@@ -22,6 +22,7 @@ import { CompaniesPage } from './admin/CompaniesPage';
 import { PlatformStaffPage } from './admin/PlatformStaffPage';
 import { DriversPage } from './admin/DriversPage';
 import { LiveTripsPage } from './admin/LiveTripsPage';
+import { DriversOnlinePage } from './admin/DriversOnlinePage';
 import { PermisosPage } from './admin/sales/PermisosPage';
 import { CompanyUsersPage } from './admin/sales/CompanyUsersPage';
 import { CashClosePage } from './admin/sales/CashClosePage';
@@ -146,6 +147,7 @@ export function App() {
             : (salesBlocked ? <Notice>Tu empresa no tiene habilitadas las ventas.</Notice>
               : <Navigate to={profile.role === 'seller' ? '/admin/ventas/vender' : '/admin/ventas/reportes'} replace />)} />
         <Route path="gps" element={can('operation') && !blockedFeatures.includes('gps') ? <LiveTripsPage /> : <Navigate to="/admin" replace />} />
+        <Route path="en-linea" element={can('operation') ? <DriversOnlinePage /> : <Navigate to="/admin" replace />} />
         <Route path="vehiculos" element={can('fleet') ? <VehiclesPage /> : <Navigate to="/admin" replace />} />
         <Route path="disposiciones" element={can('fleet') ? <LayoutsPage /> : <Navigate to="/admin" replace />} />
         <Route path="disposiciones/:id" element={can('fleet') ? <LayoutEditorPage /> : <Navigate to="/admin" replace />} />

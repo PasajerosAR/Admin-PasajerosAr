@@ -631,3 +631,19 @@ tr.sel-row td { border-top-color: #fed7aa; }
 
 /* ---------- impresión ---------- */
 @media print { .no-print, nav, .admin-topbar, .profile-menu { display: none !important; } }
+
+/* menú del panel: grupos plegables */
+.admin nav .nav-block { display: flex; flex-direction: column; gap: 4px; }
+.admin nav button.nav-group { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 0; margin: 0; padding: 13px 10px 4px; border: 0; border-radius: 0; background: transparent; box-shadow: none; text-align: left; cursor: pointer; }
+.admin nav button.nav-group:hover { color: #7f9bb6; }
+.admin nav button.nav-group svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Conductores en línea */
+.online-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.online-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; align-items: start; }
+.online-map-card { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.online-map { height: 300px; border-radius: 8px; z-index: 0; }
+.online-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.online-actions button { padding: 4px 8px; font-size: 13px; }
+tr.sel-row { background: rgba(22, 163, 74, 0.1); }
+@media (max-width: 900px) { .online-layout { grid-template-columns: 1fr; } .online-map-card { position: static; } }
