@@ -53,12 +53,15 @@ select t.login('a1000000-0000-0000-0000-000000000001');
 select t.expect_eq((select count(*)::int from public.audit_log where action = 'admin_punch_in'), 1, 'queda en el registro de auditoría');
 select t.login('a7000000-0000-0000-0000-000000000054');
 
--- asignar e iniciar un servicio
-select t.expect_fail(format($q$select public.admin_start_trip_for_driver(%L, 'a7000000-0000-0000-0000-000000000053', 'x')$q$, (select id from tt)), 'REASON_REQUIRED');
-select public.admin_start_trip_for_driver((select id from tt), 'a7000000-0000-0000-0000-000000000053', 'Lo inicia tráfico');
+-- asignar e iniciar un servicio (mismas reglas que el conductor: servicio + salida + tipo de día + unidad)
+create temp table tp as select service_id, departure_id, vehicle_id from public.trips where id = (select id from tt);
+grant select on tp to authenticated;
+select t.expect_fail($q$select public.admin_start_service_for_driver('a7000000-0000-0000-0000-000000000053', (select service_id from tp), (select departure_id from tp), 'zzz', (select vehicle_id from tp), null, date '2031-01-05')$q$, 'DAY_TYPE_INVALID');
+select t.expect_fail($q$select public.admin_start_service_for_driver('a7000000-0000-0000-0000-000000000053', (select service_id from tp), (select departure_id from tp), 'weekday', (select vehicle_id from tp), null, date '2031-01-05')$q$, 'REASON_REQUIRED');
+select public.admin_start_service_for_driver('a7000000-0000-0000-0000-000000000053', (select service_id from tp), (select departure_id from tp), 'weekday', (select vehicle_id from tp), 'Lo inicia tráfico', date '2031-01-05');
 select t.expect_eq((select status::text from public.trips where id = (select id from tt)), 'in_progress', 'el servicio quedó en curso');
 select t.expect_eq((select driver_id from public.trips where id = (select id from tt)), 'a7000000-0000-0000-0000-000000000053'::uuid, 'asignado al conductor');
-select t.expect_fail(format($q$select public.admin_start_trip_for_driver(%L, 'a7000000-0000-0000-0000-000000000053', 'otra vez')$q$, (select id from tt)), 'TRIP_IN_PROGRESS');
+select t.expect_fail($q$select public.admin_start_service_for_driver('a7000000-0000-0000-0000-000000000053', (select service_id from tp), (select departure_id from tp), 'weekday', (select vehicle_id from tp), 'otra vez', date '2031-01-05')$q$, 'TRIP_IN_PROGRESS');
 select t.expect_fail($q$select public.admin_punch_shift('a7000000-0000-0000-0000-000000000053', 'out', 'salida')$q$, 'TRIP_IN_PROGRESS');
 select t.expect_eq((select trip_id from public.admin_drivers_online() where driver_id = 'a7000000-0000-0000-0000-000000000053'), (select id from tt), 'la lista muestra su servicio activo');
 
