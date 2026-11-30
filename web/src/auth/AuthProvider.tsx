@@ -42,19 +42,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { alive = false; };
   }, [session]);
 
+  // Bloqueos y permisos se cargan juntos: hasta que llegan, la app sigue en "cargando" (si no, al hacer F5 las pantallas
+  // se ven como no permitidas por un instante y te mandan al inicio).
+  const accessKey = profile?.company_id ? `${profile.company_id}|${profile.role}` : null;
+  const [accessLoaded, setAccessLoaded] = useState<string | null>(null);
   useEffect(() => {
-    if (!profile?.company_id) { setBlockedFeatures([]); return; }
+    if (!profile?.company_id) { setBlockedFeatures([]); setPermissions([]); setAccessLoaded(null); return; }
     let alive = true;
-    supabase.from('companies').select('blocked_features').eq('id', profile.company_id).maybeSingle().then(({ data }) => {
-      if (alive) setBlockedFeatures((data as { blocked_features: string[] } | null)?.blocked_features ?? []);
-    });
-    return () => { alive = false; };
-  }, [profile?.company_id]);
-
-  useEffect(() => {
-    if (!profile?.company_id) { setPermissions([]); return; }
-    let alive = true;
-    supabase.rpc('my_permissions').then(({ data }) => { if (alive) setPermissions((data as string[] | null) ?? []); });
+    const key = `${profile.company_id}|${profile.role}`;
+    Promise.all([
+      supabase.from('companies').select('blocked_features').eq('id', profile.company_id).maybeSingle(),
+      supabase.rpc('my_permissions')
+    ]).then(([company, perms]) => {
+      if (!alive) return;
+      setBlockedFeatures((company.data as { blocked_features: string[] } | null)?.blocked_features ?? []);
+      setPermissions((perms.data as string[] | null) ?? []);
+      setAccessLoaded(key);
+    }, () => { if (alive) setAccessLoaded(key); });
     return () => { alive = false; };
   }, [profile?.company_id, profile?.role]);
 
@@ -77,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
   const signOut = async () => { await supabase.auth.signOut(); };
 
-  return <Ctx.Provider value={{ loading: loading || (!!session && profileUid !== session.user.id), session, profile, blockedFeatures, permissions, can: (s: string) => permissions.includes(s), signIn, signOut, recovering, finishRecovery: () => setRecovering(false) }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ loading: loading || (!!session && profileUid !== session.user.id) || (accessKey !== null && accessLoaded !== accessKey), session, profile, blockedFeatures, permissions, can: (s: string) => permissions.includes(s), signIn, signOut, recovering, finishRecovery: () => setRecovering(false) }}>{children}</Ctx.Provider>;
 }
 
 export function useAuth(): AuthState {
