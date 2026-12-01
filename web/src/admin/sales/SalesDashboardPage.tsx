@@ -46,6 +46,7 @@ export function SalesDashboardPage() {
           </div>
           <div className="card list-card">
             <div className="list-head"><h2>Actividad diaria</h2></div>
+            <div className="table-wrap">
             <table>
               <thead><tr><th>Fecha</th><th>Ventas</th><th>Importe</th><th>Devoluciones</th><th>Cortesías</th></tr></thead>
               <tbody>
@@ -61,6 +62,7 @@ export function SalesDashboardPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </>
       )}

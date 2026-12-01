@@ -265,15 +265,15 @@ export function DriversOnlinePage() {
         <div className="card">
           {rows.loading && rows.data === null ? <Loading /> : (
             <div className="table-wrap">
-              <table>
+              <table className="stack-table">
                 <thead><tr><th>Conductor</th><th>Estado</th><th>Jornada</th><th>Servicio activo</th><th>Acciones</th></tr></thead>
                 <tbody>
                   {shown.map((r) => (
                     <tr key={r.driver_id} className={focus?.driver_id === r.driver_id ? 'sel-row' : ''}>
-                      <td><b>{r.full_name}</b>{r.legajo && <><br /><small className="muted">Legajo {r.legajo}</small></>}</td>
-                      <td><span className={`pill ${STATE_PILL[r.state]}`}>{STATE_LABEL[r.state]}</span>{r.state !== 'offline' && <><br /><small className="muted">{since(r.seen_at, now)}</small></>}</td>
-                      <td>{r.shift_started_at ? <>Abierta<br /><small className="muted">desde {formatTime(r.shift_started_at)}</small></> : <span className="muted">Cerrada</span>}</td>
-                      <td>{r.trip_id ? <>#{r.trip_service ?? '-'}<br /><small className="muted">{r.trip_route ?? '-'}</small></> : <span className="muted">-</span>}</td>
+                      <td data-label="Conductor"><div><b>{r.full_name}</b>{r.legajo && <><br /><small className="muted">Legajo {r.legajo}</small></>}</div></td>
+                      <td data-label="Estado"><div><span className={`pill ${STATE_PILL[r.state]}`}>{STATE_LABEL[r.state]}</span>{r.state !== 'offline' && <><br /><small className="muted">{since(r.seen_at, now)}</small></>}</div></td>
+                      <td data-label="Jornada"><div>{r.shift_started_at ? <>Abierta<br /><small className="muted">desde {formatTime(r.shift_started_at)}</small></> : <span className="muted">Cerrada</span>}</div></td>
+                      <td data-label="Servicio activo"><div>{r.trip_id ? <>#{r.trip_service ?? '-'}<br /><small className="muted">{r.trip_route ?? '-'}</small></> : <span className="muted">-</span>}</div></td>
                       <td className="online-actions">
                         {r.lat !== null && r.state !== 'offline' && <button type="button" className="secondary" onClick={() => setFocus(r)}>Ver en mapa</button>}
                         {r.state !== 'offline' && !r.shift_started_at && <button type="button" className="secondary" onClick={() => open('in', r)}>Marcar entrada</button>}

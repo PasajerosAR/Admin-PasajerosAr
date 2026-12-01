@@ -647,3 +647,29 @@ tr.sel-row td { border-top-color: #fed7aa; }
 .online-actions button { padding: 4px 8px; font-size: 13px; }
 tr.sel-row { background: rgba(22, 163, 74, 0.1); }
 @media (max-width: 900px) { .online-layout { grid-template-columns: 1fr; } .online-map-card { position: static; } }
+
+/* Conductores en línea: en celular el mapa va primero y cada conductor es una tarjeta */
+.online-layout > * { min-width: 0; }
+@media (max-width: 900px) {
+  .online-layout { grid-template-columns: minmax(0, 1fr); }
+  .online-map-card { order: -1; }
+}
+@media (max-width: 720px) {
+  .online-map { height: 220px; }
+  .online-chips button { flex: 1 1 calc(50% - 6px); }
+  .table-wrap table.stack-table { min-width: 0; }
+  .stack-table thead { display: none; }
+  .stack-table, .stack-table tbody, .stack-table tr, .stack-table td { display: block; width: 100%; }
+  .stack-table tr { padding: 8px 4px; border-bottom: 1px solid var(--line); }
+  .stack-table td { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 5px 8px; border: 0; text-align: right; }
+  .stack-table td::before { content: attr(data-label); flex: 0 0 38%; color: var(--muted); font-size: 12px; text-align: left; }
+  .stack-table td.online-actions { justify-content: stretch; text-align: left; }
+  .stack-table td.online-actions::before { display: none; }
+  .stack-table td.online-actions button { flex: 1 1 calc(50% - 4px); }
+}
+
+/* Red de seguridad para celulares: nada debe ensanchar la página */
+.admin main > * { min-width: 0; }
+.admin img, .admin canvas, .admin video { max-width: 100%; height: auto; }
+.leaflet-container { max-width: 100%; }
+.card, .notice, label { overflow-wrap: break-word; }
