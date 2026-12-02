@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { PDFDocument, StandardFonts, rgb } from 'npm:pdf-lib@1.17.1';
+import fontkit from 'npm:@pdf-lib/fontkit@1.1.1';
 import QRCode from 'npm:qrcode@1.5.4';
 
 const cors = {
@@ -46,19 +47,28 @@ async function ticketPdf(ticket: TicketRow, details: {
 }) {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([595, 842]);
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  pdf.registerFontkit(fontkit);
+  const [logoBytes, bodyFontBytes, displayFontBytes] = await Promise.all([
+    Deno.readFile(new URL('./logo-maleta.png', import.meta.url)),
+    Deno.readFile(new URL('./figtree.woff2', import.meta.url)),
+    Deno.readFile(new URL('./bricolage-grotesque.woff2', import.meta.url))
+  ]);
+  const font = await pdf.embedFont(bodyFontBytes);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const brand = rgb(0.06, 0.36, 0.55);
-  const brandSoft = rgb(0.89, 0.94, 0.97);
-  const ink = rgb(0.12, 0.20, 0.28);
-  const muted = rgb(0.36, 0.43, 0.49);
-  const line = rgb(0.78, 0.83, 0.87);
+  const display = await pdf.embedFont(displayFontBytes);
+  const brand = rgb(0.46, 0.05, 0.13);
+  const brandSoft = rgb(0.96, 0.97, 0.91);
+  const paper = rgb(0.97, 0.97, 0.95);
+  const ink = rgb(0.10, 0.10, 0.10);
+  const muted = rgb(0.44, 0.43, 0.40);
+  const line = rgb(0.90, 0.89, 0.86);
+  const lime = rgb(0.75, 0.84, 0.33);
+  const orange = rgb(0.89, 0.40, 0.11);
   const draw = (text: string, x: number, y: number, size = 11, isBold = false, color = ink) => {
     page.drawText(printable(text), { x, y, size, font: isBold ? bold : font, color });
   };
-  const drawFit = (text: string, x: number, y: number, maxWidth: number, size = 11, isBold = false, color = ink) => {
+  const drawFit = (text: string, x: number, y: number, maxWidth: number, size = 11, isBold = false, color = ink, face = isBold ? bold : font) => {
     const value = printable(text);
-    const face = isBold ? bold : font;
     let fittedSize = size;
     while (fittedSize > 7 && face.widthOfTextAtSize(value, fittedSize) > maxWidth) fittedSize -= 1;
     page.drawText(value, { x, y, size: fittedSize, font: face, color });
@@ -78,16 +88,22 @@ async function ticketPdf(ticket: TicketRow, details: {
     page.drawText(lines.join('\n'), { x, y, size, font, color, lineHeight });
   };
 
-  page.drawRectangle({ x: 0, y: 760, width: 595, height: 82, color: brand });
-  drawFit(details.company, 38, 805, 360, 18, true, rgb(1, 1, 1));
-  draw('SERVICIO INTERURBANO', 38, 784, 9, false, rgb(0.84, 0.92, 0.97));
+  const logo = await pdf.embedPng(logoBytes);
+  const logoHeight = 40;
+  const logoWidth = logoHeight * logo.width / logo.height;
+  page.drawRectangle({ x: 0, y: 760, width: 595, height: 82, color: ink });
+  page.drawImage(logo, { x: 38, y: 777, width: logoWidth, height: logoHeight });
+  draw('pasajeros', 74, 808, 13, true, rgb(1, 1, 1));
+  draw('.ar', 74 + bold.widthOfTextAtSize('pasajeros', 13), 808, 13, true, lime);
+  drawFit(details.company, 74, 785, 320, 15, true, rgb(1, 1, 1), display);
+  draw('SERVICIO INTERURBANO', 74, 768, 8, true, orange);
   draw('PASAJE ELECTRONICO', 424, 806, 10, true, rgb(1, 1, 1));
-  draw('EMITIDO', 490, 786, 9, false, rgb(0.84, 0.92, 0.97));
+  draw('EMITIDO', 490, 786, 9, true, lime);
 
   page.drawRectangle({ x: 38, y: 642, width: 519, height: 96, color: brandSoft });
   draw('ORIGEN (LOCALIDAD)', 54, 720, 8, true, muted);
   drawFit(details.origin, 54, 691, 200, 19, true, brand);
-  draw('HACIA', 276, 699, 8, true, brand);
+  draw('HACIA', 276, 699, 8, true, orange);
   draw('DESTINO (LOCALIDAD)', 342, 720, 8, true, muted);
   drawFit(details.destination, 342, 691, 200, 19, true, brand);
   draw('PARADA DE ASCENSO', 54, 675, 7, true, muted);
@@ -98,7 +114,7 @@ async function ticketPdf(ticket: TicketRow, details: {
   const cols = [38, 168, 298, 428];
   const labels = ['FECHA DEL VIAJE', 'HORA DE SALIDA', 'SERVICIO', 'ASIENTO'];
   const values = [details.date, details.departure, details.service, ticket.seat_label ?? 'Sin asignar'];
-  page.drawRectangle({ x: 38, y: 604, width: 519, height: 42, color: rgb(0.97, 0.98, 0.99), borderColor: line, borderWidth: 0.7 });
+  page.drawRectangle({ x: 38, y: 604, width: 519, height: 42, color: paper, borderColor: line, borderWidth: 0.7 });
   for (let i = 0; i < 4; i++) {
     draw(labels[i], cols[i] + 8, 630, 7, false, muted);
     draw(values[i], cols[i] + 8, 613, 10, true);
@@ -118,7 +134,7 @@ async function ticketPdf(ticket: TicketRow, details: {
   page.drawLine({ start: { x: 38, y: 498 }, end: { x: 557, y: 498 }, thickness: 0.7, color: line });
 
   draw('DATOS DE LA COMPRA', 38, 478, 9, true, brand);
-  page.drawRectangle({ x: 38, y: 402, width: 519, height: 62, color: rgb(0.97, 0.98, 0.99), borderColor: line, borderWidth: 0.7 });
+  page.drawRectangle({ x: 38, y: 402, width: 519, height: 62, color: paper, borderColor: line, borderWidth: 0.7 });
   draw('NRO. DE COMPROBANTE', 50, 446, 7, false, muted);
   draw(receiptLabel(details.receiptNumber), 50, 424, 14, true, brand);
   draw('PUNTO DE VENTA', 218, 446, 7, false, muted);
@@ -130,7 +146,7 @@ async function ticketPdf(ticket: TicketRow, details: {
   draw('RECORRIDO', 330, 411, 7, false, muted);
   drawFit(details.route, 390, 411, 155, 8, false);
 
-  page.drawRectangle({ x: 38, y: 206, width: 519, height: 176, color: rgb(0.985, 0.993, 1), borderColor: line, borderWidth: 0.7 });
+  page.drawRectangle({ x: 38, y: 206, width: 519, height: 176, color: brandSoft, borderColor: line, borderWidth: 0.7 });
   draw('VALIDACION AL ABORDAR', 54, 353, 11, true, brand);
   draw('Escanea este codigo con el lector de la empresa.', 54, 334, 8, false, muted);
   draw('IMPORTE ABONADO', 54, 290, 8, true, muted);
