@@ -51,6 +51,34 @@ async function refundPayment(token: string, orderId: string, paymentId: string) 
   });
 }
 
+// Envia los pasajes por correo una sola vez por compra; un fallo nunca rompe el aviso de pago.
+async function emailTickets(admin: ReturnType<typeof adminClient>, orderId: string, saleIds: (string | null | undefined)[]) {
+  try {
+    const { data: claimed } = await admin.from('passenger_checkout_orders')
+      .update({ tickets_emailed_at: new Date().toISOString() })
+      .eq('id', orderId).is('tickets_emailed_at', null).select('id');
+    if (!claimed || claimed.length === 0) return;
+    let failed = false;
+    for (const saleId of saleIds) {
+      if (!saleId) continue;
+      const response = await fetch(new URL('/functions/v1/email-tickets', requiredEnv('SUPABASE_URL')), {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${requiredEnv('SUPABASE_SERVICE_ROLE_KEY')}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ sale_id: saleId })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || (result.failed ?? 0) > 0) failed = true;
+    }
+    // si algo falló, se libera para que un nuevo aviso de Mercado Pago lo reintente
+    if (failed) await admin.from('passenger_checkout_orders').update({ tickets_emailed_at: null }).eq('id', orderId);
+  } catch {
+    await admin.from('passenger_checkout_orders').update({ tickets_emailed_at: null }).eq('id', orderId);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Método no permitido.' }, 405);
   try {
@@ -147,6 +175,9 @@ Deno.serve(async (req) => {
         if (error) return json({ error: 'No se pudo registrar el estado de la devolución.' }, 500);
         return json({ error: 'No se pudo iniciar la devolución del pago.' }, 500);
       }
+    }
+    if (!isPass && result?.status === 'approved') {
+      await emailTickets(admin, order.id, [result.sale_id, result.pass_sale_id]);
     }
     return json({ received: true, status: result?.status ?? 'pending' });
   } catch {

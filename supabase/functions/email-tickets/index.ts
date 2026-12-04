@@ -176,9 +176,10 @@ function base64(bytes: Uint8Array) {
   return btoa(binary);
 }
 
-const PLACEHOLDER_EMAIL = 'taquilla@pasajeros.ar';
+const PLACEHOLDER_EMAILS = ['taquilla@pasajeros.ar', 'abono@pasajeros.ar'];
 
-// Envia por correo los pasajes de una venta ya registrada (ventanilla). Solo a quienes dejaron un correo.
+// Envia por correo los pasajes de una venta ya registrada. Solo a quienes dejaron un correo.
+// Quien llama puede ser: personal de la empresa (ve la venta), el pasajero dueño de los pasajes, o el servidor (webhook de pago).
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Método no permitido.' }, 405);
@@ -188,24 +189,40 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const authorization = req.headers.get('Authorization');
     if (!url || !anonKey || !authorization) return json({ error: 'No autenticado.' }, 401);
-    const asCaller = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
-    const { data: who, error: authError } = await asCaller.auth.getUser();
-    if (authError || !who.user) return json({ error: 'No autenticado.' }, 401);
-
     const saleId = String((await req.json()).sale_id ?? '');
     if (!saleId) return json({ error: 'Falta la venta.' }, 400);
-    // la venta tiene que ser visible para quien llama (misma empresa)
-    const mine = await asCaller.from('sales').select('id, company_id, trip_id, channel, receipt_number, payment_method, created_at').eq('id', saleId).maybeSingle();
-    if (mine.error || !mine.data) return json({ error: 'Venta no encontrada.' }, 404);
+    const saleColumns = 'id, company_id, trip_id, channel, receipt_number, payment_method, created_at';
+    const admin = serviceKey ? createClient(url, serviceKey) : null;
+    let mine: { data: { id: string; company_id: string; trip_id: string; channel: string; receipt_number: number; payment_method: string; created_at: string } | null; error: unknown };
+    if (admin && authorization === `Bearer ${serviceKey}`) {
+      // llamada interna del servidor
+      mine = await admin.from('sales').select(saleColumns).eq('id', saleId).maybeSingle();
+    } else {
+      const asCaller = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
+      const { data: who, error: authError } = await asCaller.auth.getUser();
+      if (authError || !who.user) return json({ error: 'No autenticado.' }, 401);
+      // la venta tiene que ser visible para quien llama (misma empresa)
+      mine = await asCaller.from('sales').select(saleColumns).eq('id', saleId).maybeSingle();
+      if (!mine.data && admin) {
+        // o ser pasajes del propio pasajero (por cuenta o por DNI)
+        const profile = await admin.from('passenger_profiles').select('dni').eq('user_id', who.user.id).maybeSingle();
+        const filters = [`passenger_user_id.eq.${who.user.id}`];
+        if (profile.data?.dni) filters.push(`passenger_dni.eq.${profile.data.dni}`);
+        const owned = await admin.from('sale_tickets').select('id').eq('sale_id', saleId).or(filters.join(',')).limit(1);
+        if (!owned.error && owned.data && owned.data.length > 0) {
+          mine = await admin.from('sales').select(saleColumns).eq('id', saleId).maybeSingle();
+        }
+      }
+    }
+    if (mine.error || !mine.data || !admin) return json({ error: 'Venta no encontrada.' }, 404);
 
     const resendKey = Deno.env.get('RESEND_API_KEY');
     const fromEmail = Deno.env.get('TICKETS_FROM_EMAIL');
-    if (!resendKey || !fromEmail || !serviceKey) return json({ sent: 0, failed: 0, reason: 'RESEND_NOT_CONFIGURED' });
-    const admin = createClient(url, serviceKey);
+    if (!resendKey || !fromEmail) return json({ sent: 0, failed: 0, reason: 'RESEND_NOT_CONFIGURED' });
 
     const ticketsResult = await admin.from('sale_tickets')
       .select('id, qr_code, passenger_name, passenger_dni, passenger_email, passenger_phone, seat_label, price, ticket_type, from_stop_id, to_stop_id')
-      .eq('sale_id', saleId).neq('status', 'cancelled').neq('passenger_email', PLACEHOLDER_EMAIL);
+      .eq('sale_id', saleId).neq('status', 'cancelled').not('passenger_email', 'in', `(${PLACEHOLDER_EMAILS.join(',')})`);
     if (ticketsResult.error) return json({ error: 'No se pudieron leer los pasajes.' }, 500);
     const tickets = ticketsResult.data as TicketRow[];
     if (tickets.length === 0) return json({ sent: 0, failed: 0 });

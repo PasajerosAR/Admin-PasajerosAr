@@ -32,6 +32,13 @@ const publicErrors: Record<string, { message: string; status: number }> = {
   STOP_INVALID: { message: 'El tramo seleccionado no es válido.', status: 400 },
   SEAT_UNAVAILABLE: { message: 'Uno de los asientos seleccionados ya no está disponible.', status: 409 },
   FARE_NOT_FOUND: { message: 'No hay una tarifa activa para el tramo y todas las clases seleccionadas.', status: 409 },
+  PASS_NOT_FOUND: { message: 'No encontramos tu abono. Pagá todos los pasajes con Mercado Pago o revisá tu abono.', status: 409 },
+  PASS_EMPTY: { message: 'Tu abono ya no tiene viajes disponibles.', status: 409 },
+  PASS_EXPIRED: { message: 'Tu abono está vencido.', status: 409 },
+  PASS_EXPIRES_BEFORE_TRIP: { message: 'Tu abono vence antes de la salida de este viaje.', status: 409 },
+  PASS_ROUTE_MISMATCH: { message: 'Tu abono no vale para este tramo.', status: 409 },
+  PASS_CLASS_MISMATCH: { message: 'Tu abono no vale para la clase de asiento elegida.', status: 409 },
+  PASS_DAY_MISMATCH: { message: 'Tu abono no vale para este día.', status: 409 },
   SEAT_TAKEN: { message: 'Otra persona reservó uno de esos asientos. Actualizá la disponibilidad.', status: 409 }
 };
 
@@ -61,7 +68,9 @@ Deno.serve(async (req) => {
       layout_cell_id: ticket.layout_cell_id,
       passenger_name: typeof ticket.passenger_name === 'string' ? ticket.passenger_name.trim() : '',
       passenger_dni: typeof ticket.passenger_dni === 'string' ? ticket.passenger_dni.trim() : '',
-      passenger_email: typeof ticket.passenger_email === 'string' ? ticket.passenger_email.trim() : ''
+      passenger_email: typeof ticket.passenger_email === 'string' ? ticket.passenger_email.trim() : '',
+      // solo el primer pasaje (el titular) puede usar un abono
+      ...(typeof ticket.use_pass === 'string' && ticket.use_pass ? { use_pass: ticket.use_pass } : {})
     }));
 
     const { data: passenger, error: passengerError } = await admin.from('passenger_profiles')
