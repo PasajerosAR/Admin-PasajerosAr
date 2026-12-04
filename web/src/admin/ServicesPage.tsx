@@ -135,7 +135,7 @@ export function ServicesPage() {
 
   // Guarda los tiempos de un sentido como los estándar de la empresa para ese recorrido.
   const saveStandard = async (rids: string[]) => {
-    const rows = rids.flatMap((rid) => stopsOf(rid).map((s) => ({ company_id: profile?.company_id, route_stop_id: s.id, ...times[s.id] })));
+    const rows = rids.flatMap((rid) => stopsOf(rid).map((s) => ({ company_id: profile?.company_id, route_stop_id: s.id, minutes_from_start: times[s.id].minutes_from_start, dwell_minutes: times[s.id].dwell_minutes })));   // publish_from_web es del servicio, no de los tiempos estándar
     const { error } = await supabase.from('route_times').upsert(rows);
     if (error) { setMsg({ kind: 'error', text: friendly(error) }); return false; }
     standard.reload();
