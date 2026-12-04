@@ -15,6 +15,7 @@ import { FirstSteps } from './admin/FirstSteps';
 import { ServicesPage } from './admin/ServicesPage';
 import { ClockPunchesPage } from './admin/ClockPunchesPage';
 import { ClockZonesPage } from './admin/ClockZonesPage';
+import { CompanyContactPage } from './admin/CompanyContactPage';
 import { FranjasPage } from './admin/sales/FranjasPage';
 import { HolidaysPage } from './admin/HolidaysPage';
 import { PlacesPage } from './admin/PlacesPage';
@@ -157,6 +158,7 @@ export function App() {
         <Route path="marcajes" element={can('fleet') ? <ClockPunchesPage /> : <Navigate to="/admin" replace />} />
         <Route path="ventas/franjas" element={salesBlocked ? <Navigate to="/admin" replace /> : can('fares') ? <FranjasPage /> : <Navigate to="/admin" replace />} />
         <Route path="zonas-marcaje" element={can('fleet') ? <ClockZonesPage /> : <Navigate to="/admin" replace />} />
+        <Route path="datos-empresa" element={profile.role === 'company_admin' ? <CompanyContactPage /> : <Navigate to="/admin" replace />} />
         <Route path="conductores" element={can('fleet') ? <DriversPage /> : <Navigate to="/admin" replace />} />
         <Route path="ventas" element={salesBlocked ? <Navigate to="/admin" replace /> : profile.role === 'company_admin' ? <SalesDashboardPage /> : <Navigate to="/admin" replace />} />
         <Route path="ventas/vender" element={salesBlocked ? <Navigate to="/admin" replace /> : profile.role === 'company_admin' || profile.role === 'seller' ? <VentanillaPage /> : <Navigate to="/admin" replace />} />

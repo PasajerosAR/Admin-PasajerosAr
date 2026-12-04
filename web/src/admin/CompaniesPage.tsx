@@ -7,9 +7,10 @@ import { fold } from '../lib/text';
 import type { Company } from '../lib/types';
 import { useAuth } from '../auth/AuthProvider';
 import { COMPANY_FEATURES, featureLabel } from '../lib/features';
+import { CompanyContactForm } from './CompanyContactForm';
 import { changePasswordFor, changeUsername } from '../lib/userAdmin';
 
-const EMPTY = { company_name: '', full_name: '', legajo: '', username: '', email: '', password: '' };
+const EMPTY = { company_name: '', address: '', contact_email: '', contact_phone: '', full_name: '', legajo: '', username: '', email: '', password: '' };
 
 // Casillas de funciones bloqueadas: tildar una función la bloquea para la empresa.
 function FeatureChecks({ blocked, onChange }: { blocked: string[]; onChange: (next: string[]) => void }) {
@@ -156,6 +157,9 @@ export function CompaniesPage() {
           <div className="card-head"><h2>Nueva empresa</h2></div>
           <div className="form-grid">
             <label>Nombre de la empresa<input value={form.company_name} onChange={set('company_name')} required /></label>
+            <label>Dirección de la empresa<input value={form.address} onChange={set('address')} maxLength={200} required /></label>
+            <label>Correo para reclamos<input type="email" value={form.contact_email} onChange={set('contact_email')} required /></label>
+            <label>Celular de contacto<input type="tel" value={form.contact_phone} onChange={set('contact_phone')} maxLength={30} required /></label>
             <label>Administrador: nombre completo<input value={form.full_name} onChange={set('full_name')} required /></label>
             <label>Legajo<input value={form.legajo} onChange={set('legajo')} maxLength={20} /></label>
             <label>Usuario (opcional)<input value={form.username} onChange={set('username')} maxLength={30} autoCapitalize="none" spellCheck={false} /></label>
@@ -223,6 +227,13 @@ export function CompaniesPage() {
                 </label>}
                 {uploadingLogoFor === selected.id && <span className="muted">Subiendo...</span>}
               </div>
+            </div>
+
+            <div className="company-file-col">
+              <h3>Contacto</h3>
+              {canEdit
+                ? <CompanyContactForm company={selected as Required<Pick<Company, 'id'>> & { address: string | null; contact_email: string | null; contact_phone: string | null }} companyId={selected.id} onSaved={companies.reload} />
+                : <p className="muted">{[selected.address, selected.contact_email, selected.contact_phone].filter(Boolean).join(' · ') || 'Sin datos cargados'}</p>}
             </div>
 
             <div className="company-file-col">

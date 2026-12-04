@@ -44,6 +44,7 @@ const LINKS: [string, string, boolean][] = [
   ['/admin/ventas/franjas', 'Franjas horarias', false],
   ['/admin/ventas/mercadopago', 'Mercado Pago', false],
   ['/admin/ventas/usuarios', 'Usuarios de empresa', false],
+  ['/admin/datos-empresa', 'Datos de la empresa', false],
   ['/admin/ventas/permisos', 'Permisos', false],
   ['/admin/ventas/reportes', 'Reportes de ventas', false]
 ];
@@ -96,6 +97,7 @@ const ICONS: Record<string, string> = {
   '/admin/ventas/caja': 'M4 7h16v12H4zM8 7V5h8v2M12 11v4M10 13h4',
   '/admin/ventas/tarifas': 'M20 12l-8 8-9-9V4h7zM8 8h.01',
   '/admin/ventas/mercadopago': 'M3 8h18v10H3zM3 12h18M16 15h2',
+  '/admin/datos-empresa': 'M4 21V7l8-4 8 4v14M9 21v-6h6v6M9 10h.01M15 10h.01',
   '/admin/ventas/permisos': 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4',
   '/admin/ventas/usuarios': 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-3 3-5 6-5s6 2 6 5M17 8v6M14 11h6',
   '/admin/ventas/reportes': 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'
