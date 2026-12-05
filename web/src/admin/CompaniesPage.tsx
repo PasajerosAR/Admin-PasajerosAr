@@ -12,24 +12,38 @@ import { changePasswordFor, changeUsername } from '../lib/userAdmin';
 
 const EMPTY = { company_name: '', address: '', city: '', province: '', contact_email: '', contact_phone: '', full_name: '', legajo: '', username: '', email: '', password: '' };
 
-// Casillas de funciones bloqueadas: tildar una función la bloquea para la empresa.
+// Interruptores de funciones: encendido = la empresa la usa; apagado = queda bloqueada (se guarda en blocked_features).
+const FEATURE_GROUPS: { title: string; keys: string[] }[] = [
+  { title: 'Plataforma', keys: ['web', 'gps', 'scanner', 'incidents', 'clock', 'counter'] },
+  { title: 'Ventas y cobros', keys: ['fares', 'pay_cash', 'pay_transfer', 'pay_qr'] }
+];
 function FeatureChecks({ blocked, onChange }: { blocked: string[]; onChange: (next: string[]) => void }) {
+  const known = new Set(FEATURE_GROUPS.flatMap((g) => g.keys));
+  const groups = [...FEATURE_GROUPS, ...(COMPANY_FEATURES.some((f) => !known.has(f.key)) ? [{ title: 'Otras', keys: COMPANY_FEATURES.filter((f) => !known.has(f.key)).map((f) => f.key) }] : [])];
   return (
-    <fieldset className="feature-box">
-      <legend>Funciones bloqueadas <span className="muted">· tildá las que esta empresa NO va a usar</span></legend>
-      <div className="feature-list">
-        {COMPANY_FEATURES.map((f) => {
-          const isBlocked = blocked.includes(f.key);
-          return (
-            <label key={f.key} className={`feature-item${isBlocked ? ' is-blocked' : ''}`} title={f.help}>
-              <input type="checkbox" checked={isBlocked}
-                onChange={(e) => onChange(e.target.checked ? [...blocked, f.key] : blocked.filter((k) => k !== f.key))} />
-              <span><b>{f.label}</b><small>{f.help}</small></span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
+    <div className="feature-groups">
+      {groups.map((g) => (
+        <fieldset key={g.title} className="feature-group">
+          <legend>{g.title}</legend>
+          <div className="feature-switches">
+            {g.keys.map((key) => {
+              const f = COMPANY_FEATURES.find((x) => x.key === key);
+              if (!f) return null;
+              const isBlocked = blocked.includes(key);
+              return (
+                <label key={key} className={`feature-switch${isBlocked ? ' is-off' : ''}`} title={f.help}>
+                  <input type="checkbox" role="switch" checked={!isBlocked}
+                    onChange={(e) => onChange(e.target.checked ? blocked.filter((k) => k !== key) : [...blocked, key])} />
+                  <i aria-hidden="true" />
+                  <span>{f.label}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      ))}
+      <p className="muted feature-hint">Apagá lo que esta empresa no va a usar. Pasá el cursor por cada función para ver qué bloquea.</p>
+    </div>
   );
 }
 
@@ -206,39 +220,56 @@ export function CompaniesPage() {
       {selected && (
         <div className="card company-file">
           <div className="company-file-head">
+            {selected.logo_path
+              ? <img className="company-logo-preview"
+                src={supabase.storage.from('company-logos').getPublicUrl(selected.logo_path).data.publicUrl}
+                alt={`Logo de ${selected.name}`} />
+              : <div className="company-logo-empty">{selected.name.slice(0, 2).toUpperCase()}</div>}
             <div className="company-file-title">
               <h2>{selected.name}</h2>
-              {selected.active ? <span className="pill ok">Activa</span> : <span className="pill warn">Suspendida</span>}
-              <span className="muted">Alta: {new Date(selected.created_at).toLocaleDateString('es-AR')}</span>
-            </div>
-          </div>
-
-          <div className="company-file-grid">
-            <div className="company-file-col company-file-logo">
-              <h3>Logo</h3>
-              <div className="company-logo-row">
-                {selected.logo_path
-                  ? <img className="company-logo-preview"
-                    src={supabase.storage.from('company-logos').getPublicUrl(selected.logo_path).data.publicUrl}
-                    alt={`Logo de ${selected.name}`} />
-                  : <div className="company-logo-empty">Sin logo</div>}
+              <div className="company-file-meta">
+                {selected.active ? <span className="pill ok">Activa</span> : <span className="pill warn">Suspendida</span>}
+                <span className="muted">Alta: {new Date(selected.created_at).toLocaleDateString('es-AR')}</span>
                 {canEdit && <label className="file-pick">
-                  <span className="secondary button-like compact">{selected.logo_path ? 'Cambiar imagen' : 'Subir imagen'}</span>
+                  <span className="link-button">{selected.logo_path ? 'Cambiar logo' : 'Subir logo'}</span>
                   <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={uploadingLogoFor === selected.id}
                     onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void uploadLogo(selected, file); }} />
                 </label>}
                 {uploadingLogoFor === selected.id && <span className="muted">Subiendo...</span>}
               </div>
             </div>
+            {canEdit && (
+              <div className="company-state-btns">
+                <button className="secondary compact" onClick={() => toggle(selected)}>{selected.active ? 'Suspender' : 'Activar'}</button>
+                <button className="danger compact" onClick={async () => { await remove(selected); }}>Eliminar</button>
+              </div>
+            )}
+          </div>
 
-            <div className="company-file-col company-file-contact">
+          <div className="company-file-grid">
+            <section className="company-file-col company-file-contact">
               <h3>Contacto</h3>
               {canEdit
                 ? <CompanyContactForm company={selected as Required<Pick<Company, 'id'>> & { address: string | null; city: string | null; province: string | null; contact_email: string | null; contact_phone: string | null }} companyId={selected.id} onSaved={companies.reload} />
                 : <p className="muted">{[selected.address, selected.city, selected.province, selected.contact_email, selected.contact_phone].filter(Boolean).join(' · ') || 'Sin datos cargados'}</p>}
-            </div>
+            </section>
 
-            <div className="company-file-col company-file-features">
+            {canCreate && (
+              <section className="company-file-col company-file-admins">
+                <h3>Administradores</h3>
+                <p className="muted">Código para ingresar con usuario: <b>{selected.login_code}</b>{' '}
+                  <button type="button" className="secondary compact" onClick={() => void editCode(selected)}>Cambiar</button></p>
+                {(admins.data ?? []).map((a) => (
+                  <div key={a.id} className="company-admin-row">
+                    <span>{a.full_name}{a.username ? <small className="muted"> · {a.username}</small> : null}</span>
+                    <button type="button" className="secondary compact" onClick={() => void actOn(changeUsername(a))}>Usuario</button>
+                    <button type="button" className="secondary compact" onClick={() => void actOn(changePasswordFor(a))}>Clave</button>
+                  </div>
+                ))}
+              </section>
+            )}
+
+            <section className="company-file-col company-file-features">
               <div className="company-features-head">
                 <h3>Funciones</h3>
                 {canCreate && (
@@ -257,32 +288,7 @@ export function CompaniesPage() {
                     : (selected.blocked_features ?? []).map((k) => <span key={k} className="pill warn">Sin {featureLabel(k).toLowerCase()}</span>)}
                 </div>
               )}
-            </div>
-
-            {canCreate && (
-              <div className="company-file-col company-file-admins">
-                <h3>Administradores</h3>
-                <p className="muted">Código de empresa para ingresar con usuario: <b>{selected.login_code}</b>{' '}
-                  <button type="button" className="secondary compact" onClick={() => void editCode(selected)}>Cambiar</button></p>
-                {(admins.data ?? []).map((a) => (
-                  <div key={a.id} className="row" style={{ alignItems: 'center' }}>
-                    <span>{a.full_name}{a.username ? ` · ${a.username}` : ''}</span>
-                    <button type="button" className="secondary compact" onClick={() => void actOn(changeUsername(a))}>Usuario</button>
-                    <button type="button" className="secondary compact" onClick={() => void actOn(changePasswordFor(a))}>Clave</button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {canEdit && (
-              <div className="company-file-col company-file-actions">
-                <h3>Estado</h3>
-                <div className="company-state-btns">
-                  <button className="secondary compact" onClick={() => toggle(selected)}>{selected.active ? 'Suspender' : 'Activar'}</button>
-                  <button className="danger compact" onClick={async () => { await remove(selected); }}>Eliminar empresa</button>
-                </div>
-              </div>
-            )}
+            </section>
           </div>
         </div>
       )}
