@@ -226,12 +226,17 @@ td input[type='number'] { width: 6ch; }
 .pill-list { display: flex; flex-wrap: wrap; gap: 4px; }
 
 /* ---------- ficha de empresa ---------- */
-.company-file { display: flex; flex-direction: column; gap: 12px; }
+.company-file { display: flex; flex-direction: column; gap: 12px; container-type: inline-size; }
 .company-file-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .company-file-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .company-file-title h2 { margin: 0; font-size: 16px; }
-.company-file-grid { display: grid; grid-template-columns: 200px 1fr 200px; gap: 16px; align-items: start; }
+.company-file-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px 16px; align-items: start; }
 .company-file-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.company-file-logo { grid-column: span 2; }
+.company-file-contact { grid-column: span 5; }
+.company-file-features { grid-column: span 5; }
+.company-file-admins { grid-column: span 8; grid-row: 2; }
+.company-file-actions { grid-column: span 4; grid-row: 2; }
 .company-file h3 { margin: 0; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
 .company-logo-row { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .company-logo-preview { width: 84px; height: 52px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; padding: 4px; background: #f8fafc; }
@@ -243,8 +248,19 @@ td input[type='number'] { width: 6ch; }
 .company-file .feature-item b { font-size: 12px; }
 .company-file .feature-item small { font-size: 11px; line-height: 1.25; }
 .company-state-btns { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+@container (max-width: 1000px) {
+  .company-file-grid { grid-template-columns: minmax(120px, .7fr) minmax(0, 1.3fr); gap: 14px; }
+  .company-file-logo { grid-column: 1; }
+  .company-file-contact { grid-column: 2; }
+  .company-file-features, .company-file-admins, .company-file-actions { grid-column: 1 / -1; grid-row: auto; }
+}
+@container (max-width: 580px) {
+  .company-file-grid { grid-template-columns: minmax(0, 1fr); }
+  .company-file-grid > .company-file-col { grid-column: 1 / -1; }
+}
 @media (max-width: 960px) {
   .company-file-grid { grid-template-columns: 1fr; gap: 14px; }
+  .company-file-grid > .company-file-col { grid-column: 1 / -1; grid-row: auto; }
   .company-logo-row { flex-direction: row; align-items: center; }
   .company-state-btns { flex-direction: row; flex-wrap: wrap; }
 }

@@ -214,7 +214,7 @@ export function CompaniesPage() {
           </div>
 
           <div className="company-file-grid">
-            <div className="company-file-col">
+            <div className="company-file-col company-file-logo">
               <h3>Logo</h3>
               <div className="company-logo-row">
                 {selected.logo_path
@@ -231,14 +231,14 @@ export function CompaniesPage() {
               </div>
             </div>
 
-            <div className="company-file-col">
+            <div className="company-file-col company-file-contact">
               <h3>Contacto</h3>
               {canEdit
                 ? <CompanyContactForm company={selected as Required<Pick<Company, 'id'>> & { address: string | null; city: string | null; province: string | null; contact_email: string | null; contact_phone: string | null }} companyId={selected.id} onSaved={companies.reload} />
                 : <p className="muted">{[selected.address, selected.city, selected.province, selected.contact_email, selected.contact_phone].filter(Boolean).join(' · ') || 'Sin datos cargados'}</p>}
             </div>
 
-            <div className="company-file-col">
+            <div className="company-file-col company-file-features">
               <div className="company-features-head">
                 <h3>Funciones</h3>
                 {canCreate && (
@@ -260,7 +260,7 @@ export function CompaniesPage() {
             </div>
 
             {canCreate && (
-              <div className="company-file-col">
+              <div className="company-file-col company-file-admins">
                 <h3>Administradores</h3>
                 <p className="muted">Código de empresa para ingresar con usuario: <b>{selected.login_code}</b>{' '}
                   <button type="button" className="secondary compact" onClick={() => void editCode(selected)}>Cambiar</button></p>
