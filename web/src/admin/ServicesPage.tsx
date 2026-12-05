@@ -19,6 +19,8 @@ const addMinutesToTime = (time: string, minutes: number) => {
 };
 
 // Un servicio agrupa varias salidas (de ida y de vuelta). Los tiempos por parada son iguales para todas las salidas de un mismo sentido.
+const AMENITY_OPTIONS: [string, string][] = [['wifi', 'Wi-Fi'], ['ac', 'Aire acondicionado'], ['tv', 'TV'], ['bano', 'Baño']];
+
 export function ServicesPage() {
   const { profile, can } = useAuth();
   const canEdit = can('services');
@@ -31,6 +33,7 @@ export function ServicesPage() {
   useEffect(() => { if (editing) formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [editing]);
   const [code, setCode] = useState('');
   const [layoutId, setLayoutId] = useState('');
+  const [amenities, setAmenities] = useState<string[]>([]);
   const [deps, setDeps] = useState<DepForm[]>([]);
   const [times, setTimes] = useState<Record<string, Times>>({});
   const [msg, setMsg] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null);
@@ -66,10 +69,10 @@ export function ServicesPage() {
     return next;
   };
 
-  const openNew = () => { setMsg(null); setCopyOf(null); setEditing('nuevo'); setCode(''); setLayoutId(''); setDeps([blankDep()]); setTimes({}); };
+  const openNew = () => { setMsg(null); setCopyOf(null); setEditing('nuevo'); setCode(''); setLayoutId(''); setAmenities([]); setDeps([blankDep()]); setTimes({}); };
   // asCopy: abre un servicio NUEVO con todo lo del servicio s (salidas, tiempos por parada, disposición); falta elegir el código
   const openEdit = (s: Service, asCopy = false) => {
-    setMsg(null); setCopyOf(asCopy ? s.code : null); setEditing(asCopy ? 'nuevo' : s.id); setCode(asCopy ? '' : s.code); setLayoutId(latestOf(s.layout_id));
+    setMsg(null); setCopyOf(asCopy ? s.code : null); setEditing(asCopy ? 'nuevo' : s.id); setCode(asCopy ? '' : s.code); setLayoutId(latestOf(s.layout_id)); setAmenities(s.amenities ?? []);
     const mine = (allDeps.data ?? []).filter((d) => d.service_id === s.id);
     setDeps(mine.map((d) => ({ id: asCopy ? null : d.id, route_id: d.route_id, time: d.departure_time.slice(0, 5), types: d.day_types, active: d.active, next_day: d.next_day, manual: true })));
     setTimes(withDefaults({}, [...new Set(mine.map((d) => d.route_id))], (svcStops.data ?? []).filter((x) => x.service_id === s.id)));
@@ -108,6 +111,8 @@ export function ServicesPage() {
     })));
     const layoutResult = await supabase.rpc('set_service_layout', { p_service: savedServiceId, p_layout: layoutId || null });
     if (layoutResult.error) { setMsg({ kind: 'error', text: `El servicio se guardó, pero no se pudo guardar la disposición de asientos: ${friendly(layoutResult.error)}` }); return; }
+    const amenitiesResult = await supabase.rpc('set_service_amenities', { p_service: savedServiceId, p_amenities: amenities });
+    if (amenitiesResult.error) { setMsg({ kind: 'error', text: `El servicio se guardó, pero no se pudieron guardar las comodidades: ${friendly(amenitiesResult.error)}` }); return; }
     const flagError = savedFlags.find((result) => result.error)?.error;
     if (flagError) { setMsg({ kind: 'error', text: `El servicio se guardó, pero no se pudieron guardar las salidas publicadas en la web: ${friendly(flagError)}` }); return; }
     // la primera vez que se cargan los tiempos de un sentido quedan como estándar
@@ -204,6 +209,19 @@ export function ServicesPage() {
             </select>
             <span className="muted">Los viajes se generan y se publican con esta disposición, sin elegir unidad ni conductor. Al iniciar el servicio, el conductor solo ve las unidades que tienen esta disposición. Cambiarla afecta a los viajes que se generen desde ahora.</span>
           </label>
+
+          <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend>Comodidades del servicio</legend>
+            <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
+              {AMENITY_OPTIONS.map(([key, label]) => (
+                <label key={key} className="row" style={{ gap: 6, alignItems: 'center' }}>
+                  <input type="checkbox" checked={amenities.includes(key)} onChange={(e) => setAmenities(e.target.checked ? [...amenities, key] : amenities.filter((a) => a !== key))} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <span className="muted">Se muestran en la lista de viajes de la web de pasajeros.</span>
+          </fieldset>
 
           <h3 style={{ margin: '4px 0 0' }}>Salidas</h3>
           <p className="muted" style={{ margin: 0 }}>Cargá todas las salidas del servicio: ida y vuelta, cada una con su horario y los tipos de día en que circula. Un feriado puede tener su propia grilla de horarios.</p>
