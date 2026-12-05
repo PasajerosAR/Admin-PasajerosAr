@@ -7,8 +7,8 @@ import { CompanyContactForm } from './CompanyContactForm';
 // Datos de contacto de la empresa (los ve el pasajero para hacer reclamos).
 export function CompanyContactPage() {
   const { profile } = useAuth();
-  const company = useQuery(async () => must(await supabase.from('companies').select('id,address,contact_email,contact_phone').eq('id', profile?.company_id ?? '').single()) as
-    { id: string; address: string | null; contact_email: string | null; contact_phone: string | null }, [profile?.company_id]);
+  const company = useQuery(async () => must(await supabase.from('companies').select('id,address,city,province,contact_email,contact_phone').eq('id', profile?.company_id ?? '').single()) as
+    { id: string; address: string | null; city: string | null; province: string | null; contact_email: string | null; contact_phone: string | null }, [profile?.company_id]);
   return (
     <>
       <PageHead title="Datos de la empresa" />

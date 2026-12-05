@@ -32,9 +32,13 @@ Deno.serve(async (req) => {
     const company_name = String(b.company_name ?? '').trim();
     if (!company_name) return json({ error: 'Falta el nombre de la empresa.' }, 400);
     const address = String(b.address ?? '').trim();
+    const city = String(b.city ?? '').trim();
+    const province = String(b.province ?? '').trim();
     const contact_email = String(b.contact_email ?? '').trim().toLowerCase();
     const contact_phone = String(b.contact_phone ?? '').trim();
     if (address.length < 5) return json({ error: 'Falta la dirección de la empresa.' }, 400);
+    if (city.length < 2) return json({ error: 'Falta la ciudad de la empresa.' }, 400);
+    if (province.length < 2) return json({ error: 'Falta la provincia de la empresa.' }, 400);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact_email)) return json({ error: 'El correo de contacto no es válido.' }, 400);
     if (contact_phone.replace(/\D/g, '').length < 8) return json({ error: 'Falta el celular de contacto.' }, 400);
     const full_name = String(b.full_name ?? '').trim();
@@ -48,7 +52,7 @@ Deno.serve(async (req) => {
     const blocked_features = Array.isArray(b.blocked_features) ? b.blocked_features.map(String) : [];
 
     // 3. crear empresa, usuario y perfil; si algo falla se deshace lo anterior
-    const { data: company, error: e0 } = await admin.from('companies').insert({ name: company_name, blocked_features, address, contact_email, contact_phone }).select('id').single();
+    const { data: company, error: e0 } = await admin.from('companies').insert({ name: company_name, blocked_features, address, city, province, contact_email, contact_phone }).select('id').single();
     if (e0 || !company) return json({ error: e0?.message ?? 'No se pudo crear la empresa.' }, 400);
 
     const { data: created, error: e1 } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
