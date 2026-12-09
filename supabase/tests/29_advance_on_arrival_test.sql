@@ -25,9 +25,11 @@ select public.start_service((select service_id from arr), (select cur from arr),
 select public.register_count((select id from public.trips where departure_id = (select cur from arr) and service_date = date '2026-11-14'),
   'board', 2, '44444444-0000-0000-0000-000000000001', gen_random_uuid());
 -- sin llegada ni forzado: sigue frenando
+select t.age_trips();
 select t.expect_fail(format($q$select public.advance_service_trip(%L, %L, false)$q$,
   (select id from public.trips where departure_id = (select cur from arr) and service_date = date '2026-11-14'), (select nxt from arr)), 'ONBOARD_REMAINING');
 -- llegada a la ultima parada: avanza igual con pasajeros a bordo
+select t.age_trips();
 select public.advance_service_trip((select id from public.trips where departure_id = (select cur from arr) and service_date = date '2026-11-14'),
   (select nxt from arr), false, true);
 select t.expect_eq((select status::text from public.trips where departure_id = (select nxt from arr) and service_date = date '2026-11-14'), 'in_progress', 'la llegada inicia el siguiente aunque queden pasajeros');

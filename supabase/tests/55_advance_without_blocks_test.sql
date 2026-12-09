@@ -31,13 +31,16 @@ update public.trips set status = 'in_progress', started_at = now(), vehicle_id =
 alter table public.trips enable trigger user;
 select t.login('a3000000-0000-0000-0000-000000000001');
 -- 09:00 -> 08:00: horario anterior y salida ya iniciada
+select t.age_trips();
 select public.advance_service_trip((select id from public.trips where departure_id = (select d9 from nb) and service_date = date '2026-11-21'),
   (select d8 from nb), false, true);
 select t.expect_eq((select status::text from public.trips where departure_id = (select d8 from nb) and service_date = date '2026-11-21'), 'in_progress', 'retoma la salida ya iniciada');
 select t.expect_eq((select driver_id from public.trips where departure_id = (select d8 from nb) and service_date = date '2026-11-21'), 'a3000000-0000-0000-0000-000000000001'::uuid, 'queda con el conductor que cambio de sentido');
 -- 08:00 -> 07:00 y despues de nuevo a 08:00 ya finalizada
+select t.age_trips();
 select public.advance_service_trip((select id from public.trips where departure_id = (select d8 from nb) and service_date = date '2026-11-21'),
   (select d7 from nb), false, true);
+select t.age_trips();
 select public.advance_service_trip((select id from public.trips where departure_id = (select d7 from nb) and service_date = date '2026-11-21'),
   (select d8 from nb), false, true);
 select t.expect_eq((select status::text from public.trips where departure_id = (select d8 from nb) and service_date = date '2026-11-21'), 'in_progress', 'retoma una salida ya finalizada');

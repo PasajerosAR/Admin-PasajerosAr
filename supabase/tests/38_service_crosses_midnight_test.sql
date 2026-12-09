@@ -29,6 +29,7 @@ alter table public.trips enable trigger user;
 select t.login('a3000000-0000-0000-0000-000000000001');
 select public.start_service((select service_id from mv), (select late from mv), 'saturday',
   '22222222-0000-0000-0000-000000000002', 'Inicio de prueba', date '2026-11-14');
+select t.age_trips();
 select public.advance_service_trip((select id from public.trips where departure_id = (select late from mv) and service_date = date '2026-11-14'),
   (select after from mv), false, true);
 select t.expect_eq((select status::text from public.trips where departure_id = (select after from mv)), 'in_progress', 'avanza de las 21:00 a las 00:45 del dia siguiente');

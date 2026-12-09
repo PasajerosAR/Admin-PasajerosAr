@@ -39,13 +39,16 @@ grant all on active_fixture to authenticated;
 
 select public.register_count((select id from active_fixture), 'board', 1,
   '44444444-0000-0000-0000-000000000001', gen_random_uuid());
+select t.age_trips();
 select t.expect_fail(format(
   $q$select public.advance_service_trip(%L, %L, false)$q$,
   (select id from active_fixture),
   (select next_departure from advance_fixture)
 ), 'ONBOARD_REMAINING');
 
+select t.age_trips();
 create temp table advanced_fixture as
+select t.age_trips();
 select public.advance_service_trip(
   (select id from active_fixture),
   (select next_departure from advance_fixture),

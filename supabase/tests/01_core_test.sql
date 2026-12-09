@@ -16,6 +16,15 @@ begin
   perform set_config('test.uid', '', false);
 end $$;
 
+-- Envejece los viajes en curso (como si hubieran empezado hace 10 minutos): el cambio de sentido se frena si el viaje recien comenzo.
+create function t.age_trips() returns void language plpgsql security definer as $$
+begin
+  alter table public.trips disable trigger user;
+  update public.trips set started_at = now() - interval '10 minutes' where status = 'in_progress';
+  alter table public.trips enable trigger user;
+end $$;
+grant execute on function t.age_trips() to authenticated;
+
 -- Ejecuta sql y exige que falle con un mensaje que contenga "pattern".
 create function t.expect_fail(q text, pattern text) returns void language plpgsql as $$
 declare ok boolean := false;

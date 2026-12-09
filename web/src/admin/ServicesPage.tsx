@@ -103,7 +103,14 @@ export function ServicesPage() {
       p_departures: deps.map((d) => ({ id: d.id, route_id: d.route_id, time: d.time, next_day: d.next_day, day_types: d.types, active: d.active })),
       p_stops: usedRoutes.flatMap((rid) => stopsOf(rid).map((s) => ({ route_stop_id: s.id, ...times[s.id] })))
     });
-    if (error) { setMsg({ kind: 'error', text: friendly(error) }); return; }
+    if (error) {
+      const same = error.message.includes('services_company_id_code_key') ? services.data?.find((x) => x.code === code.trim() && x.id !== editing) : undefined;
+      if (same) {
+        const days = DAY_TYPES.filter((t) => (allDeps.data ?? []).some((d) => d.service_id === same.id && d.day_types.includes(t))).map((t) => DAY_TYPE_LABEL[t]);
+        setMsg({ kind: 'error', text: `Ya existe el servicio ${same.code}${days.length ? ` (${days.join(', ')})` : ''}. Para usar el mismo servicio otro día, agregale ese día a sus salidas; si no, usá otro código.` });
+      } else setMsg({ kind: 'error', text: friendly(error) });
+      return;
+    }
     const savedFlags = await Promise.all(usedRoutes.map((rid) => supabase.rpc('save_service_web_departures', {
       p_service: savedServiceId,
       p_route: rid,
