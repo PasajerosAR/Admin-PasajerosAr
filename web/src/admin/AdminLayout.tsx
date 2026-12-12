@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { must, useQuery } from '../lib/useQuery';
 import { supabase } from '../lib/supabase';
 import type { PlatformPermission } from '../lib/types';
-import { Notice } from '../ui';
+import { Notice, todayLocal } from '../ui';
 import { fold } from '../lib/text';
 import { ProfileMenu } from './ProfileMenu';
 
@@ -24,7 +24,7 @@ const COMPANY_GROUPS: Record<string, string> = {
   '/admin': 'Día a día', '/admin/servicios': 'Servicios', '/admin/vehiculos': 'Flota y personal', '/admin/ventas': 'Ventas y cobros'
 };
 const LINKS: [string, string, boolean][] = [
-  ['/admin', 'Operación del día', true],
+  ['/admin', 'Inicio', true],
   ['/admin/gps', 'Seguimiento GPS', false],
   ['/admin/en-linea', 'Conductores en línea', false],
   ['/admin/servicios', 'Servicios', false],
@@ -109,6 +109,7 @@ export function NavIcon({ to }: { to: string }) {
 export function AdminLayout() {
   const { profile, signOut, blockedFeatures, permissions: mySections } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);   // menú desplegable (solo se usa en pantallas chicas)
+  const [navHidden, setNavHidden] = useState(false);  // menú lateral oculto en pantallas grandes
   const { pathname } = useLocation();
   const [query, setQuery] = useState('');
   useEffect(() => { setMenuOpen(false); setQuery(''); }, [pathname]);
@@ -168,8 +169,12 @@ export function AdminLayout() {
     for (const [to] of links) { if (groups[to]) g = groups[to]; if (to === currentTo) return g; }
     return '';
   })();
+  // encabezado del Inicio de empresa: saludo y fecha
+  const home = pathname === '/admin' && !!profile?.company_id && profile.role !== 'platform_staff';
+  const firstName = (profile?.full_name ?? '').trim().split(/\s+/)[0];
+  const dateLabel = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' });
   return (
-    <div className="admin">
+    <div className={`admin${navHidden ? ' nav-collapsed' : ''}`}>
       <nav id="admin-nav" className={menuOpen ? 'open' : ''} aria-label="Menú del panel" style={{ '--skyline': `url(${import.meta.env.BASE_URL}brand/silueta-ciudad.svg)` } as React.CSSProperties}>
         <div className="who">
           <img className="brand-logo" src={`${import.meta.env.BASE_URL}brand/logo-bus.svg`} alt="" />
@@ -198,12 +203,22 @@ export function AdminLayout() {
         <a href="#salir" className="nav-exit" onClick={(e) => { e.preventDefault(); void signOut(); }}><svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" /></svg>Cerrar sesión</a>
       </nav>
       <div className="admin-body">
-        <header className="admin-topbar">
+        <header className={`admin-topbar${home ? ' home-top' : ''}`}>
           <button type="button" className="menu-toggle secondary" aria-expanded={menuOpen} aria-controls="admin-nav" onClick={() => setMenuOpen((v) => !v)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">{menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
             Menú
           </button>
+          <button type="button" className="nav-collapse" aria-label={navHidden ? 'Mostrar el menú lateral' : 'Ocultar el menú lateral'} aria-pressed={navHidden} onClick={() => setNavHidden((v) => !v)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+          {home && (
+            <div className="home-greet">
+              <b>¡Hola{firstName ? `, ${firstName}` : ''}!</b>
+              <span>Bienvenido al panel de administración</span>
+            </div>
+          )}
           <span className="admin-topbar-title">{currentGroup && currentGroup !== current && <>{currentGroup} / </>}<b>{current}</b></span>
+          {home && <time className="home-date" dateTime={todayLocal()}>{dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}</time>}
         </header>
         <ProfileMenu />
         <main>

@@ -128,21 +128,11 @@ export function HomeDashboard() {
   const quick = QUICK.filter(([, , need]) => need === 'admin' ? isAdmin : need === 'sell' ? (isAdmin || profile?.role === 'seller') && sales
     : need === 'sales' ? sales : need === 'gps' ? gps && can('operation') : can(need)).slice(0, 6);
 
-  const firstName = (profile?.full_name ?? '').trim().split(/\s+/)[0];
-  const dateLabel = new Date(now).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' });
   const num = (n: number | null | undefined) => (n === null || n === undefined ? '-' : String(n));
   const change = tickets.data && tickets.data.yesterday > 0 ? Math.round(((tickets.data.today - tickets.data.yesterday) / tickets.data.yesterday) * 100) : null;
 
   return (
     <section className="home" aria-label="Resumen del día">
-      <header className="home-hello">
-        <div>
-          <b>¡Hola{firstName ? `, ${firstName}` : ''}!</b>
-          <span>Bienvenido al panel de administración</span>
-        </div>
-        <time className="home-date" dateTime={today}><Ico d="calendar" />{dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}</time>
-      </header>
-
       <div className="home-stats">
         <div className="home-stat tone-blue">
           <span className="home-stat-icon"><NavIcon to="/admin/vehiculos" /></span>
