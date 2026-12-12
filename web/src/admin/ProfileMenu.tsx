@@ -10,10 +10,11 @@ const ROLE: Record<string, string> = {
 
 // Perfil arriba a la derecha: Mis datos, cambiar contraseña y cerrar sesión.
 export function ProfileMenu() {
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, updateDisplayName } = useAuth();
   const [open, setOpen] = useState(false);
   const [changing, setChanging] = useState(false);
   const [pass, setPass] = useState('');
+  const [nick, setNick] = useState<string | null>(null);   // nombre del saludo en edición (null = sin editar)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -24,6 +25,13 @@ export function ProfileMenu() {
   }, [open]);
   if (!profile) return null;
   const initials = profile.full_name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
+
+  const saveNick = async (e: FormEvent) => {
+    e.preventDefault();
+    const error = await updateDisplayName(nick ?? '');
+    if (error) setMsg({ ok: false, text: error });
+    else { setMsg({ ok: true, text: 'Nombre actualizado.' }); setNick(null); }
+  };
 
   const changePassword = async (e: FormEvent) => {
     e.preventDefault();
@@ -49,6 +57,10 @@ export function ProfileMenu() {
             {profile.dni && <><dt>DNI</dt><dd>{profile.dni}</dd></>}
             {profile.phone && <><dt>Teléfono</dt><dd>{profile.phone}</dd></>}
           </dl>
+          <form className="profile-nick" onSubmit={saveNick}>
+            <label>Nombre para el saludo<input maxLength={40} placeholder={profile.full_name.split(/\s+/)[0]} value={nick ?? profile.display_name ?? ''} onChange={(e) => setNick(e.target.value)} /></label>
+            {nick !== null && nick !== (profile.display_name ?? '') && <button type="submit">Guardar</button>}
+          </form>
           {msg && <p className={msg.ok ? 'muted' : 'error-text'}>{msg.text}</p>}
           {changing ? (
             <form className="stack" onSubmit={changePassword}>

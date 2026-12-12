@@ -14,6 +14,7 @@ export interface Profile {
   dni: string | null;
   phone: string | null;
   legajo: string | null;
+  display_name?: string | null;   // cómo quiere que lo llamen en el saludo del panel
   username?: string | null;
   active: boolean;
   deleted_at?: string | null;

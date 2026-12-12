@@ -12,6 +12,7 @@ interface AuthState {
   blockedFeatures: string[];   // funciones que el administrador general le bloqueó a la empresa del usuario
   signIn: (identifier: string, password: string, company?: string) => Promise<string | null>;
   signOut: () => Promise<void>;
+  updateDisplayName: (name: string) => Promise<string | null>;   // nombre con el que lo saluda el panel; devuelve el error si falla
   recovering: boolean;            // entró por el enlace de "olvidé mi contraseña": falta elegir la nueva
   finishRecovery: () => void;
 }
@@ -80,8 +81,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return e2 ? bad : null;
   };
   const signOut = async () => { await supabase.auth.signOut(); };
+  const updateDisplayName = async (name: string) => {
+    const { error } = await supabase.rpc('set_my_display_name', { p_name: name });
+    if (error) return error.message;
+    setProfile((p) => (p ? { ...p, display_name: name.trim() || null } : p));
+    return null;
+  };
 
-  return <Ctx.Provider value={{ loading: loading || (!!session && profileUid !== session.user.id) || (accessKey !== null && accessLoaded !== accessKey), session, profile, blockedFeatures, permissions, can: (s: string) => permissions.includes(s), signIn, signOut, recovering, finishRecovery: () => setRecovering(false) }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ loading: loading || (!!session && profileUid !== session.user.id) || (accessKey !== null && accessLoaded !== accessKey), session, profile, blockedFeatures, permissions, can: (s: string) => permissions.includes(s), signIn, signOut, updateDisplayName, recovering, finishRecovery: () => setRecovering(false) }}>{children}</Ctx.Provider>;
 }
 
 export function useAuth(): AuthState {
