@@ -20,7 +20,7 @@ export type PrintFormat = 'ticket' | 'a4';
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 const money = (n: number | string) => `$ ${Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const CONDITIONS = `DATOS OBLIGATORIOS: RESOLUCIÓN 47/2005. PRESENTARSE CON DNI FÍSICO. CONDICIONES GENERALES: 1. DEVOLUCIÓN DE PASAJES: (Res. 1317/53). Dentro de las 24 hs previas: 70%. Entre 48 hs y 24 hs: 80%. Más de 48 hs: 90%. Únicamente al titular con DNI. 2. CANJE: No se admiten cambios de fecha/hora, solo devolución bajo condiciones vigentes. 3. TARJETAS: Boletos con crédito/débito no tienen devolución en efectivo. 4. EQUIPAJE: Hasta 15 kg sin cargo (Res. 47/95). 5. EQUIPAJE DE MANO: Sin responsabilidad por pérdida. 6. VALIDEZ: Solo válido con comprobante de control y en fecha/hora indicada. 7. MENORES: Menores de 5 años no pagan (sin asiento). Mayores de 5 abonarán pasaje completo. Res. SGT 43/2018. 8. ACEPTACIÓN: La compra implica aceptación de normas vigentes. 9. SEGURO: Responsabilidad Civil contratada. 10. ASIENTO: Sujeto a cambio por unidad. 11. CONTROL: Presentar al guarda/inspector si se requiere. 12. DNI: Obligatorio en servicios nacionales (Res. 76-E/2016).`;
-const receipt = (n: number | string) => String(n).padStart(8, '0');
+export const receipt = (n: number | string) => String(n).padStart(8, '0');
 
 /** A4 uses the institutional layout; ticket uses the compact 80 mm layout. */
 export async function ticketsHtml(tickets: PrintableTicket[], info: TripInfo, format: PrintFormat): Promise<string> {

@@ -50,7 +50,7 @@ export function PermisosPage() {
         Usuarios, contraseñas, Mercado Pago y el logo son siempre solo del Administrador.
       </p>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
-      <div className="card stack">
+      <div className="card stack permisos-card">
         <label>
           Rol
           <select value={role} onChange={(e) => setRole(e.target.value)}>

@@ -102,7 +102,7 @@ const ICONS: Record<string, string> = {
   '/admin/ventas/usuarios': 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-3 3-5 6-5s6 2 6 5M17 8v6M14 11h6',
   '/admin/ventas/reportes': 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'
 };
-function NavIcon({ to }: { to: string }) {
+export function NavIcon({ to }: { to: string }) {
   return <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[to] ?? 'M6 3h9l4 4v14H6zM14 3v5h5'} /></svg>;
 }
 
@@ -162,11 +162,19 @@ export function AdminLayout() {
     .sort((a, b) => b[0].length - a[0].length)[0]?.[0] ?? '';
   const current = [...links].filter(([to, , end]) => (end ? pathname === to : pathname === to || pathname.startsWith(to + '/')))
     .sort((a, b) => b[0].length - a[0].length)[0]?.[1] ?? title;
+  // grupo del menú al que pertenece la sección actual (migas de pan del encabezado)
+  const currentGroup = (() => {
+    let g = '';
+    for (const [to] of links) { if (groups[to]) g = groups[to]; if (to === currentTo) return g; }
+    return '';
+  })();
   return (
     <div className="admin">
-      <nav id="admin-nav" className={menuOpen ? 'open' : ''} aria-label="Menú del panel">
+      <nav id="admin-nav" className={menuOpen ? 'open' : ''} aria-label="Menú del panel" style={{ '--skyline': `url(${import.meta.env.BASE_URL}brand/silueta-ciudad.svg)` } as React.CSSProperties}>
         <div className="who">
-          <b>Pasajeros<span>.ar</span></b>
+          <img className="brand-logo" src={`${import.meta.env.BASE_URL}brand/logo-bus.svg`} alt="" />
+          <b>Pasajeros<span>AR</span></b>
+          <span className="brand-tag">Transporte de pasajeros</span>
           <small>{profile?.full_name}<br />{title}</small>
           {companyCode.data?.login_code && <small className="company-login-code">ID Empresa: {companyCode.data.login_code}</small>}
         </div>
@@ -187,7 +195,7 @@ export function AdminLayout() {
           );
         })}
         {q && shown.length === 0 && <span className="nav-empty">Sin resultados</span>}
-        <a href="#salir" className="nav-exit" onClick={(e) => { e.preventDefault(); void signOut(); }}><svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" /></svg>Salir</a>
+        <a href="#salir" className="nav-exit" onClick={(e) => { e.preventDefault(); void signOut(); }}><svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" /></svg>Cerrar sesión</a>
       </nav>
       <div className="admin-body">
         <header className="admin-topbar">
@@ -195,7 +203,7 @@ export function AdminLayout() {
             <svg viewBox="0 0 24 24" aria-hidden="true">{menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
             Menú
           </button>
-          <span className="admin-topbar-title">{current}</span>
+          <span className="admin-topbar-title">{currentGroup && currentGroup !== current && <>{currentGroup} / </>}<b>{current}</b></span>
         </header>
         <ProfileMenu />
         <main>

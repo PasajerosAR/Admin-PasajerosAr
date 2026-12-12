@@ -12,6 +12,7 @@ import { LayoutsPage } from './admin/LayoutsPage';
 import { LayoutEditorPage } from './admin/LayoutEditorPage';
 import { RoutesPage } from './admin/RoutesPage';
 import { FirstSteps } from './admin/FirstSteps';
+import { HomeDashboard } from './admin/HomeDashboard';
 import { ServicesPage } from './admin/ServicesPage';
 import { ClockPunchesPage } from './admin/ClockPunchesPage';
 import { ClockZonesPage } from './admin/ClockZonesPage';
@@ -143,7 +144,7 @@ export function App() {
     <Routes>
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={profile.role === 'company_admin' || can('operation')
-          ? <>{profile.role === 'company_admin' && <FirstSteps />}<TripsPage /></>
+          ? <><HomeDashboard />{profile.role === 'company_admin' && <FirstSteps />}<TripsPage /></>
           : profile.role === 'traffic' ? <HomeByPermission />
             : (salesBlocked ? <Notice>Tu empresa no tiene habilitadas las ventas.</Notice>
               : <Navigate to={profile.role === 'seller' ? '/admin/ventas/vender' : '/admin/ventas/reportes'} replace />)} />

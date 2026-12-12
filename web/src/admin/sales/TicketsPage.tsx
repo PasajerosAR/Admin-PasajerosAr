@@ -7,7 +7,7 @@ import type { PaymentMethod, SaleTicket } from '../../lib/types';
 import { PAYMENT_METHOD_LABEL, TICKET_STATUS_LABEL } from '../../lib/types';
 import { RefundModal } from './RefundModal';
 import { useAuth } from '../../auth/AuthProvider';
-import { printTickets, type PrintFormat } from '../../lib/ticketPrint';
+import { printTickets, receipt, type PrintFormat } from '../../lib/ticketPrint';
 import { friendly } from '../../lib/errors';
 
 interface TicketRow extends SaleTicket {
@@ -85,6 +85,7 @@ export function TicketsPage() {
     return (
       fold(t.passenger_name).includes(s) ||
       t.passenger_dni.includes(s) ||
+      (t.sales ? receipt(t.sales.receipt_number).includes(s) : false) ||
       fold(t.passenger_email).includes(s) ||
       t.qr_code.includes(s)
     );
@@ -143,8 +144,8 @@ export function TicketsPage() {
             </select>
           </label>
           <label>
-            Buscar pasajero / DNI / QR
-            <input placeholder="nombre, DNI o código QR"
+            Buscar pasajero / DNI / comprobante / QR
+            <input placeholder="nombre, DNI, n.º de comprobante o QR"
               value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
       </div>
@@ -158,6 +159,7 @@ export function TicketsPage() {
             <table>
               <thead>
                 <tr>
+                  <th>Comprobante</th>
                   <th>Pasajero</th>
                   <th>DNI</th>
                   <th>Tramo</th>
@@ -172,10 +174,11 @@ export function TicketsPage() {
               </thead>
               <tbody>
                 {filtered.length === 0 && (
-                  <tr><td colSpan={10} className="muted">No hay pasajes para los filtros seleccionados.</td></tr>
+                  <tr><td colSpan={11} className="muted">No hay pasajes para los filtros seleccionados.</td></tr>
                 )}
                 {filtered.map((t) => (
                   <tr key={t.id}>
+                    <td>{t.sales ? <b>{receipt(t.sales.receipt_number)}</b> : <span className="muted">—</span>}</td>
                     <td>
                       <b>{t.passenger_name}</b>
                       {t.is_complimentary && <span className="pill info" style={{ marginLeft: 6 }}>Cortesía</span>}

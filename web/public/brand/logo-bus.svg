@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 130" role="img" aria-label="PasajerosAR">
+  <!-- Logo provisorio: reemplazar este archivo por el logo definitivo (mismo nombre) -->
+  <path d="M6 112c36-14 78-18 120-14 26 2 50 7 68 14-24-6-52-8-82-8-44 0-80 4-106 8z" fill="#38bdf8"/>
+  <path d="M14 122c30-10 66-13 102-11 28 2 52 6 70 12-24-4-50-6-76-6-36 0-70 2-96 5z" fill="#7dd3fc" opacity=".75"/>
+  <g fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M50 96V30c0-9 7-16 16-16h68c9 0 16 7 16 16v66z"/>
+    <path d="M58 24h84M58 30h84" stroke-width="3"/>
+    <path d="M60 38h80v32H60z" fill="#fff" fill-opacity=".14"/>
+    <path d="M100 38v32M72 24l-8-10M128 24l8-10" stroke-width="3.5"/>
+  </g>
+  <rect x="62" y="80" width="14" height="9" rx="3" fill="#fff"/>
+  <rect x="124" y="80" width="14" height="9" rx="3" fill="#fff"/>
+  <path d="M66 96h68v7a5 5 0 01-5 5H71a5 5 0 01-5-5z" fill="#fff"/>
+</svg>

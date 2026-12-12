@@ -6,7 +6,7 @@ import { errorCode, friendly } from '../lib/errors';
 import { DAY_TYPES, DAY_TYPE_LABEL, dayTypeOf, type DayType } from '../lib/dayType';
 import type { ServiceDeparture } from '../lib/types';
 import { must, useQuery } from '../lib/useQuery';
-import { Loading, Notice, PageHead, formatTime, todayLocal } from '../ui';
+import { Loading, Notice, PageHead, formatDateTime, todayLocal } from '../ui';
 
 type State = 'online' | 'no_signal' | 'offline';
 interface Row {
@@ -23,10 +23,10 @@ const STATE_COLOR: Record<State, string> = { online: '#16a34a', no_signal: '#d97
 const REFRESH_MS = 15_000;
 const START: L.LatLngTuple = [-31.7333, -60.5236];
 
-const since = (iso: string | null, now: number) => {
+export const since = (iso: string | null, now: number) => {
   if (!iso) return '-';
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
-  return s < 60 ? `hace ${s} s` : s < 3600 ? `hace ${Math.floor(s / 60)} min` : formatTime(iso);
+  return s < 60 ? `hace ${s} s` : s < 3600 ? `hace ${Math.floor(s / 60)} min` : formatDateTime(iso);
 };
 
 // Mapa chico: zonas de marcaje y la posición de cada conductor con la sesión iniciada.
@@ -272,7 +272,7 @@ export function DriversOnlinePage() {
                     <tr key={r.driver_id} className={focus?.driver_id === r.driver_id ? 'sel-row' : ''}>
                       <td data-label="Conductor"><div><b>{r.full_name}</b>{r.legajo && <><br /><small className="muted">Legajo {r.legajo}</small></>}</div></td>
                       <td data-label="Estado"><div><span className={`pill ${STATE_PILL[r.state]}`}>{STATE_LABEL[r.state]}</span>{r.state !== 'offline' && <><br /><small className="muted">{since(r.seen_at, now)}</small></>}</div></td>
-                      <td data-label="Jornada"><div>{r.shift_started_at ? <>Abierta<br /><small className="muted">desde {formatTime(r.shift_started_at)}</small></> : <span className="muted">Cerrada</span>}</div></td>
+                      <td data-label="Jornada"><div>{r.shift_started_at ? <>Abierta<br /><small className="muted">desde {formatDateTime(r.shift_started_at)}</small></> : <span className="muted">Cerrada</span>}</div></td>
                       <td data-label="Servicio activo"><div>{r.trip_id ? <>#{r.trip_service ?? '-'}<br /><small className="muted">{r.trip_route ?? '-'}</small></> : <span className="muted">-</span>}</div></td>
                       <td className="online-actions">
                         {r.lat !== null && r.state !== 'offline' && <button type="button" className="secondary" onClick={() => setFocus(r)}>Ver en mapa</button>}
