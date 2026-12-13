@@ -34,6 +34,12 @@ export const resolveQuick = (chosen: string[], links: readonly QuickLink[]): Qui
   return (chosen.length ? chosen : DEFAULT_QUICK).filter((to) => label.has(to)).slice(0, chosen.length ? MAX_QUICK : 6).map((to) => [to, label.get(to)!] as const);
 };
 
+const dayAfter = (ymd: string) => {
+  const d = new Date(`${ymd}T12:00:00`);
+  d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 const dayBefore = (ymd: string) => {
   const d = new Date(`${ymd}T12:00:00`);
   d.setDate(d.getDate() - 1);
@@ -50,6 +56,10 @@ function useDayStatsData(links: readonly QuickLink[]) {
   const trips = useQuery(async () => must(await supabase.from('trips')
     .select('id,status,scheduled_departure,started_at,ended_at,vehicle_id,published_at,services(code),service_departures(routes(name))')
     .eq('service_date', today).neq('status', 'cancelled').not('published_at', 'is', null).order('scheduled_departure')) as unknown as TripRow[], [today]);
+  // Salidas publicadas de mañana: completan "Próximas salidas" cuando hoy ya no quedan o pasa la medianoche
+  const tomorrow = useQuery(async () => must(await supabase.from('trips')
+    .select('id,status,scheduled_departure,started_at,ended_at,vehicle_id,published_at,services(code),service_departures(routes(name))')
+    .eq('service_date', dayAfter(today)).eq('status', 'scheduled').not('published_at', 'is', null).order('scheduled_departure').limit(5)) as unknown as TripRow[], [today]);
   const vehicles = useQuery(async () => must(await supabase.from('vehicles').select('id,internal_number,status')) as VehicleRow[], []);
   const online = useQuery(async () => must(await supabase.rpc('admin_drivers_online')) as OnlineRow[], []);
   // Pasajes de los viajes de hoy y de ayer (para la variación); solo para quien administra ventas
@@ -69,11 +79,11 @@ function useDayStatsData(links: readonly QuickLink[]) {
     : [], [profile?.company_id]);
 
   const [now, setNow] = useState(() => Date.now());
-  const reloadTrips = trips.reload, reloadOnline = online.reload, reloadIncidents = incidents.reload;
+  const reloadTomorrow = tomorrow.reload, reloadTrips = trips.reload, reloadOnline = online.reload, reloadIncidents = incidents.reload;
   useEffect(() => {
-    const timer = window.setInterval(() => { setNow(Date.now()); reloadTrips(); reloadOnline(); reloadIncidents(); }, REFRESH_MS);
+    const timer = window.setInterval(() => { setNow(Date.now()); reloadTrips(); reloadTomorrow(); reloadOnline(); reloadIncidents(); }, REFRESH_MS);
     return () => window.clearInterval(timer);
-  }, [reloadTrips, reloadOnline, reloadIncidents]);
+  }, [reloadTrips, reloadTomorrow, reloadOnline, reloadIncidents]);
 
   const list = trips.data ?? [];
   const running = list.filter((t) => t.status === 'in_progress');
@@ -110,7 +120,7 @@ function useDayStatsData(links: readonly QuickLink[]) {
     tripsLoaded: !!trips.data, vehiclesLoaded: !!vehicles.data, onlineLoaded: !!online.data,
     unitsRunning: new Set(running.map((t) => t.vehicle_id).filter(Boolean)).size, unitsTotal,
     servicesRunning: running.length, driversOnline,
-    upcoming: list.filter((t) => t.status === 'scheduled').slice(0, 5),
+    upcoming: [...list, ...(tomorrow.data ?? [])].filter((t) => t.status === 'scheduled' && new Date(t.scheduled_departure).getTime() >= now).sort((a, b) => a.scheduled_departure.localeCompare(b.scheduled_departure)).slice(0, 5),
     unitLabel: (id: string | null) => (vehicles.data ?? []).find((v) => v.id === id)?.internal_number ?? null,
     startedCount: started.length, onTime, compliance: started.length > 0 ? Math.round((onTime / started.length) * 100) : null,
     tickets: tickets.data ?? null, change, notes,

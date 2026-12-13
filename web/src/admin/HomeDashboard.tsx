@@ -40,7 +40,7 @@ export function HomeDashboard() {
                   <tbody>
                     {d.upcoming.map((t) => (
                       <tr key={t.id}>
-                        <td><b className="home-time">{formatTime(t.scheduled_departure)}</b></td>
+                        <td><b className="home-time">{formatTime(t.scheduled_departure)}</b>{new Date(t.scheduled_departure).toDateString() !== new Date(d.now).toDateString() && <div className="muted">{new Date(t.scheduled_departure).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })}</div>}</td>
                         <td>{t.services?.code ?? '-'}</td>
                         <td><span className="home-route"><Ico d="pin" />{(t.service_departures?.routes?.name ?? '-').replace(' - ', ' → ')}</span></td>
                         <td>{d.unitLabel(t.vehicle_id) ? <span className="pill info">{d.unitLabel(t.vehicle_id)}</span> : <span className="muted">Sin asignar</span>}</td>
