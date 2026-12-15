@@ -49,9 +49,13 @@ export function requiredEnv(name: string): string {
   return value;
 }
 
+// MP_TEST_MODE='true' = pruebas (sandbox); 'false' = pagos reales. Sin definir se corta, para no cobrar por error.
+// Nota: la columna mp_company_connections.test_mode (y los RPC que la filtran) quedó como bandera heredada
+// "conexión habilitada": siempre vale true, el modo real/prueba lo decide solo esta variable.
 export function testMode(): boolean {
-  if (Deno.env.get('MP_TEST_MODE') !== 'true') throw new Error('MERCADOPAGO_TEST_MODE_REQUIRED');
-  return true;
+  const mode = Deno.env.get('MP_TEST_MODE');
+  if (mode !== 'true' && mode !== 'false') throw new Error('MERCADOPAGO_MODE_REQUIRED');
+  return mode === 'true';
 }
 
 function bytesToBase64(bytes: Uint8Array): string {

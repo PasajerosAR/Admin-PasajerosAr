@@ -45,6 +45,9 @@ Deno.serve(async (req) => {
       })
     });
     if (!response.ok) {
+      // diagnostico: solo el estado y el motivo que informa Mercado Pago (nunca tokens ni secretos)
+      const detail = await response.json().catch(() => ({})) as { error?: string; message?: string };
+      console.error('[MP OAUTH TOKEN]', { status: response.status, error: detail.error, message: detail.message });
       returnTo.searchParams.set('connection_error', 'token');
       return redirect(returnTo.toString());
     }

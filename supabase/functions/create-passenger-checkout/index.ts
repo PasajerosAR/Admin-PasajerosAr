@@ -21,6 +21,7 @@ interface CheckoutOrder {
 interface Preference {
   id?: string;
   sandbox_init_point?: string;
+  init_point?: string;
 }
 
 const publicErrors: Record<string, { message: string; status: number }> = {
@@ -150,8 +151,9 @@ Deno.serve(async (req) => {
       })
     });
 
-    if (!preference.id || !preference.sandbox_init_point) throw new Error('MERCADOPAGO_TEST_CHECKOUT_URL_MISSING');
-    const checkoutUrl = new URL(preference.sandbox_init_point);
+    const checkoutPoint = testMode() ? preference.sandbox_init_point : preference.init_point;
+    if (!preference.id || !checkoutPoint) throw new Error('MERCADOPAGO_CHECKOUT_URL_MISSING');
+    const checkoutUrl = new URL(checkoutPoint);
     const checkoutHost = checkoutUrl.hostname.toLowerCase();
     const trustedCheckoutHost = checkoutHost === 'mercadopago.com.ar'
       || checkoutHost.endsWith('.mercadopago.com.ar')

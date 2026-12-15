@@ -1,5 +1,5 @@
 import {
-  accessToken, adminClient, json, mpRequest, requiredEnv, sha256Hex
+  accessToken, adminClient, json, mpRequest, requiredEnv, sha256Hex, testMode
 } from '../_shared/mercadopago.ts';
 
 interface Payment {
@@ -116,8 +116,8 @@ Deno.serve(async (req) => {
     const payment = await mpRequest<Payment>(`/v1/payments/${encodeURIComponent(paymentId)}`, token);
     if (String(payment.id) !== paymentId || String(payment.collector_id) !== connection.mp_user_id
         || payment.external_reference !== order.id || payment.preference_id !== order.preference_id
-        || payment.live_mode !== false) {
-      return json({ error: 'El pago no coincide con la compra de prueba.' }, 401);
+        || payment.live_mode !== !testMode()) {
+      return json({ error: 'El pago no coincide con la compra.' }, 401);
     }
     if (payment.status !== 'approved') return json({ received: true });
 
